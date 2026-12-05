@@ -100,7 +100,7 @@ light_controller:
         static constexpr size_t kNumColors = sizeof(kColors) / sizeof(kColors[0]);
         static constexpr size_t kNumFlags = 5;
         static constexpr ptrdiff_t kPixelsPerColor = 8;
-        static constexpr uint32_t kUpdateIntervalMs = 200;
+        static constexpr uint32_t kUpdateIntervalMs = 66;
 
         static size_t total_leds = 0;
         static ptrdiff_t cycle_len = 0;
