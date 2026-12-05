@@ -9,13 +9,10 @@ bool LightPixel::operator==(const LightPixel &other) const {
            b == other.b && w == other.w;
 }
 
-LightChannel::LightChannel(std::string name, size_t num_leds,
-                bool has_white)
-                : name(std::move(name)),
-                  vram(nullptr),
-                  num_leds(vram != nullptr ? num_leds : 0) {
-    
-}
+LightChannel::LightChannel(std::string name, size_t num_leds, bool has_white)
+    : name(std::move(name)),
+      num_leds(num_leds),
+      has_white(has_white) {}
 
 LightChannel::~LightChannel() {
     if (vram != nullptr && deleter) {
@@ -196,17 +193,24 @@ LightControllerComponent::~LightControllerComponent() {
 
 void LightControllerComponent::AddLight(const std::string &name,
                                         light::LightState *output) {
-    if (output != nullptr) {
-        auto addressable_output = static_cast<light::AddressableLight *>(output->get_output());
-        if (addressable_output != nullptr) {
-            auto traits = output->get_traits();
-            bool has_white = light::has_capability(traits.get_supported_color_modes(),
-                light::ColorCapability::WHITE);
-            LightChannel ch(name, static_cast<size_t>(addressable_output->size()), 
-                has_white);
-            this->lights.push_back(std::move(ch));
-        }
-    }
+  if (output == nullptr) {
+    return;
+  }
+  auto *addressable_output = static_cast<light::AddressableLight *>(output->get_output());
+  if (addressable_output == nullptr) {
+    return;
+  }
+  const size_t count = static_cast<size_t>(addressable_output->size());
+  if (count == 0) {
+    return;
+  }
+  auto traits = output->get_traits();
+  const bool has_white = light::has_capability(
+      traits.get_supported_color_modes(), light::ColorCapability::WHITE);
+
+  LightChannel ch(name, count, has_white);
+  ch.SetState(output);
+  this->lights.push_back(std::move(ch));
 }
 
 uint8_t *LightControllerComponent::BuildVramSnapshot(size_t *out_len) {
@@ -342,15 +346,50 @@ bool LightControllerComponent::WriteVramBytes(const std::string &strip_id, size_
 }
 
 void LightControllerComponent::Finish() {
-    if (vram_output_buffer != nullptr) {
-        return;
+  ESP_LOGI("light_ctrl", "Finish Called");
+
+  for (auto &ch : this->lights) {
+    size_t count = ch.NumberOfLeds();
+    if (count == 0 && ch.GetState() != nullptr) {  // or pull from state->get_output()
+      auto *addr = static_cast<light::AddressableLight *>(ch.GetState()->get_output());
+      if (addr != nullptr && addr->size() > 0) {
+        count = static_cast<size_t>(addr->size());
+        ch.SetNumLeds(count);
+      }
     }
+
+    if (count > 0 && !ch.Valid()) {
+      LightPixel *buf = static_cast<LightPixel *>(
+          heap_caps_calloc(count, sizeof(LightPixel), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+      if (buf == nullptr) {
+        buf = static_cast<LightPixel *>(
+            heap_caps_calloc(count, sizeof(LightPixel), MALLOC_CAP_8BIT));
+      }
+      if (buf != nullptr) {
+        ch.InitVram(buf, [](LightPixel *ptr) { heap_caps_free(ptr); });
+      }
+    }
+  }
+
+  if (vram_output_buffer == nullptr) {
     vram_output_capacity = 0;
-    for( auto light : this->lights ) {
-        vram_output_capacity += light.NumberOfLeds() * sizeof(LightPixel);
-        
+    for (const auto &ch : this->lights) {
+      vram_output_capacity += ch.NumberOfLeds() * sizeof(LightPixel);
     }
-    vram_output_buffer = static_cast<uint8_t *>(heap_caps_malloc(vram_output_capacity, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    if (vram_output_capacity > 0) {
+      vram_output_buffer = static_cast<uint8_t *>(
+          heap_caps_malloc(vram_output_capacity, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    }
+  }
+}
+
+LightChannel *LightControllerComponent::GetChannel(const std::string &name) {
+  for (auto &ch : this->lights) {
+    if (ch.Name() == name) {
+      return &ch;
+    }
+  }
+  return nullptr;
 }
 
 void LightControllerComponent::setup() {

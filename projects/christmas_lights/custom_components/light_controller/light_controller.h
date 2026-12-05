@@ -45,7 +45,9 @@ class LightChannel {
     void SetBuffer(const uint8_t *data, size_t byte_len, size_t start_idx, bool has_white);
     void Render();
     void InitVram(LightPixel *vram, BufferDeleter&& deleter);
-
+    void SetState(light::LightState *s) { this->state = s; }
+    light::LightState *GetState() const { return this->state; }
+    void SetNumLeds(size_t count) { this->num_leds = count; }
   protected:
     bool ClampRange(ptrdiff_t &start, ptrdiff_t &stop, size_t &s_idx,
                     size_t &e_idx) const;
@@ -66,6 +68,7 @@ class LightControllerComponent : public Component {
     bool WriteVramBytes(const std::string &strip_id, size_t offset, 
         const uint8_t *data, size_t byte_len, bool has_white, bool show);
     void Finish();
+    LightChannel *GetChannel(const std::string &name);
 
     // esphome overrides
     void setup() override;
@@ -81,7 +84,7 @@ class LightControllerComponent : public Component {
     CallbackManager<void()> on_loop_callbacks_{};
     std::vector<LightChannel> lights;
     uint8_t *vram_output_buffer{nullptr};
-    uint32_t vram_output_capacity;
+    uint32_t vram_output_capacity{0};
 };
 
 };

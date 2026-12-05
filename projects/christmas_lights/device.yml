@@ -6,7 +6,7 @@ esphome:
       - light.turn_on:
           id: ws2815_strip
           brightness: 10%
-          effect: "Pride Marquee"
+          #effect: "Pride Marquee"
 
 esp32:
   board: featheresp32
@@ -36,7 +36,7 @@ light:
     num_leds: 1000
     rgb_order: RGB
     chipset: WS2812
-    max_refresh_rate: 50ms
+    max_refresh_rate: 33ms
     default_transition_length: 0s
     effects:
       - addressable_lambda:
@@ -87,6 +87,7 @@ light_controller:
       id: ws2815_strip
   on_loop:
     - lambda: |-
+        using esphome::light_controller::LightChannel;
         using esphome::light_controller::LightPixel;
 
         static constexpr LightPixel kColors[5] = {
@@ -98,22 +99,17 @@ light_controller:
         };
         static constexpr size_t kNumColors = sizeof(kColors) / sizeof(kColors[0]);
         static constexpr size_t kNumFlags = 5;
-        static constexpr size_t kPixelsPerColor = 8;
+        static constexpr ptrdiff_t kPixelsPerColor = 8;
         static constexpr uint32_t kUpdateIntervalMs = 200;
 
-        static int total_leds = 0;
-        static int cycle_len = 0;
-        static int offset = 0;
-        static int last_drawn_offset = -1;
-        static int last_drawn_leds = 0;
-        static uint32_t last_update = 0;
-        static int last_offset = -1;
+        static size_t total_leds = 0;
+        static ptrdiff_t cycle_len = 0;
+        static ptrdiff_t offset = 0;
+        static ptrdiff_t last_drawn_offset = -1;
+        static size_t last_drawn_leds = 0;
+        static ptrdiff_t last_offset = 0;
         static bool has_last_offset = false;
-        static uint32_t last_step_ms = 0;
-        static bool has_last_step_ms = false;
-        static uint32_t step_count = 0;
-        static std::vector<LightPixel> vram_frame;
-        static std::vector<uint8_t> packed_bytes;
+        static uint32_t last_update = 0;
 
         const uint32_t now_ms = millis();
         if (now_ms - last_update < kUpdateIntervalMs) {
@@ -121,99 +117,79 @@ light_controller:
         }
         last_update = now_ms;
 
-        auto *strip_state = id(ws2815_strip);
-        if (strip_state == nullptr) {
-          return;
-        }
-        auto *out = static_cast<light::AddressableLight *>(strip_state->get_output());
-        if (out == nullptr) {
+        LightChannel *ch = id(light_ctrl)->GetChannel("main");
+        if (ch == nullptr || !ch->Valid()) {
           return;
         }
 
-        const int current_leds = static_cast<int>(out->size());
-        if (current_leds <= 0) {
+        const size_t current_leds = ch->NumberOfLeds();
+        if (current_leds == 0) {
           return;
         }
+
         if (current_leds != total_leds || cycle_len <= 0) {
           total_leds = current_leds;
-          cycle_len = (kNumFlags > 0) ? (total_leds / static_cast<int>(kNumFlags)) : 0;
-          ESP_LOGI("light_ctrl", "Cycle Len: %d", cycle_len);
+          cycle_len = static_cast<ptrdiff_t>(total_leds / kNumFlags);
+          ESP_LOGI("light_ctrl", "Cycle Len: %d", static_cast<int>(cycle_len));
           if (cycle_len <= 0) {
             return;
           }
-          offset %= cycle_len;
+          offset = ((offset % cycle_len) + cycle_len) % cycle_len;
+          has_last_offset = false;
         }
 
         if (offset == last_drawn_offset && total_leds == last_drawn_leds) {
           return;
         }
 
+        const ptrdiff_t expected_offset =
+            has_last_offset ? ((last_offset + 1) % cycle_len) : offset;
+        const bool jumped = has_last_offset && (offset != expected_offset);
+
         const int64_t t0_us = esp_timer_get_time();
 
-        vram_frame.assign(static_cast<size_t>(total_leds), LightPixel{0, 0, 0, 0});
+        ch->ClearLeds();
 
-        auto fill_wrapped = [&](int start_idx, int end_idx, LightPixel col) {
-          if (total_leds <= 0) return;
-          start_idx = ((start_idx % total_leds) + total_leds) % total_leds;
-          end_idx = ((end_idx % total_leds) + total_leds) % total_leds;
-          if (start_idx <= end_idx) {
-            for (int i = start_idx; i <= end_idx; ++i) {
-              vram_frame[static_cast<size_t>(i)] = col;
-            }
+        const ptrdiff_t n_leds = static_cast<ptrdiff_t>(total_leds);
+        auto fill_wrapped = [&](ptrdiff_t start, ptrdiff_t count, LightPixel color) {
+          if (n_leds <= 0 || count <= 0) {
+            return;
+          }
+          ptrdiff_t s = ((start % n_leds) + n_leds) % n_leds;
+          ptrdiff_t e = s + count - 1;
+          if (e < n_leds) {
+            ch->FillLed(s, e, color);
           } else {
-            for (int i = start_idx; i < total_leds; ++i) {
-              vram_frame[static_cast<size_t>(i)] = col;
-            }
-            for (int i = 0; i <= end_idx; ++i) {
-              vram_frame[static_cast<size_t>(i)] = col;
-            }
+            ch->FillLed(s, n_leds - 1, color);
+            ch->FillLed(0, e % n_leds, color);
           }
         };
 
         for (size_t flag = 0; flag < kNumFlags; ++flag) {
-          const int base = static_cast<int>(flag) * cycle_len + offset;
+          const ptrdiff_t base = static_cast<ptrdiff_t>(flag) * cycle_len + offset;
           for (size_t c = 0; c < kNumColors; ++c) {
-            const int seg_start = base + static_cast<int>(c * kPixelsPerColor);
-            const int seg_end = seg_start + static_cast<int>(kPixelsPerColor) - 1;
-            fill_wrapped(seg_start, seg_end, kColors[c]);
+            const ptrdiff_t seg_start = base + static_cast<ptrdiff_t>(c) * kPixelsPerColor;
+            fill_wrapped(seg_start, kPixelsPerColor, kColors[c]);
           }
         }
 
-        packed_bytes.resize(static_cast<size_t>(total_leds) * 3);
-        for (int i = 0; i < total_leds; ++i) {
-          const LightPixel &px = vram_frame[static_cast<size_t>(i)];
-          packed_bytes[static_cast<size_t>(i) * 3 + 0] = px.r;
-          packed_bytes[static_cast<size_t>(i) * 3 + 1] = px.g;
-          packed_bytes[static_cast<size_t>(i) * 3 + 2] = px.b;
-        }
-
-        id(light_ctrl)->WriteVramBytes("main", 0, packed_bytes.data(), packed_bytes.size(),
-                                       false, true);
+        ch->Render();
 
         const float draw_ms = static_cast<float>(esp_timer_get_time() - t0_us) / 1000.0f;
-
-        last_drawn_offset = offset;
-        last_drawn_leds = total_leds;
-
-        const uint32_t dt_ms = has_last_step_ms ? (now_ms - last_step_ms) : 0;
-        const int expected_offset = has_last_offset ? ((last_offset + 1) % cycle_len) : offset;
-        const bool jumped = has_last_offset && (offset != expected_offset);
         const bool slow = draw_ms > 25.0f;
 
-        step_count++;
-        if (jumped || slow || (step_count % 20 == 0)) {
-          ESP_LOGI("light_ctrl", "step=%u off=%d (exp=%d) dt=%ums draw=%.1fms%s%s",
-                   static_cast<unsigned>(step_count), offset, expected_offset,
-                   static_cast<unsigned>(dt_ms), draw_ms,
+        if (jumped || slow) {
+          ESP_LOGW("light_ctrl", "off=%d (exp=%d) draw=%.1fms%s%s",
+                   static_cast<int>(offset), static_cast<int>(expected_offset),
+                   draw_ms,
                    jumped ? " [OFFSET_JUMP]" : "",
                    slow ? " [SLOW_DRAW]" : "");
         }
 
+        last_drawn_offset = offset;
+        last_drawn_leds = total_leds;
         last_offset = offset;
         has_last_offset = true;
-        last_step_ms = now_ms;
-        has_last_step_ms = true;
-
         offset = (offset + 1) % cycle_len;
 
 lua_engine:
