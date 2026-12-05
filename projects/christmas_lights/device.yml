@@ -85,112 +85,112 @@ light_controller:
   lights:
     - name: main
       id: ws2815_strip
-  on_loop:
-    - lambda: |-
-        using esphome::light_controller::LightChannel;
-        using esphome::light_controller::LightPixel;
+  # on_loop:
+  #   - lambda: |-
+  #       using esphome::light_controller::LightChannel;
+  #       using esphome::light_controller::LightPixel;
 
-        static constexpr LightPixel kColors[5] = {
-            {91, 206, 250, 0},  // Light Blue
-            {245, 169, 184, 0}, // Pink
-            {255, 255, 255, 0}, // White
-            {245, 169, 184, 0}, // Pink
-            {91, 206, 250, 0},  // Light Blue
-        };
-        static constexpr size_t kNumColors = sizeof(kColors) / sizeof(kColors[0]);
-        static constexpr size_t kNumFlags = 5;
-        static constexpr ptrdiff_t kPixelsPerColor = 8;
-        static constexpr uint32_t kUpdateIntervalMs = 66;
+  #       static constexpr LightPixel kColors[5] = {
+  #           {91, 206, 250, 0},  // Light Blue
+  #           {245, 169, 184, 0}, // Pink
+  #           {255, 255, 255, 0}, // White
+  #           {245, 169, 184, 0}, // Pink
+  #           {91, 206, 250, 0},  // Light Blue
+  #       };
+  #       static constexpr size_t kNumColors = sizeof(kColors) / sizeof(kColors[0]);
+  #       static constexpr size_t kNumFlags = 5;
+  #       static constexpr ptrdiff_t kPixelsPerColor = 8;
+  #       static constexpr uint32_t kUpdateIntervalMs = 66;
 
-        static size_t total_leds = 0;
-        static ptrdiff_t cycle_len = 0;
-        static ptrdiff_t offset = 0;
-        static ptrdiff_t last_drawn_offset = -1;
-        static size_t last_drawn_leds = 0;
-        static ptrdiff_t last_offset = 0;
-        static bool has_last_offset = false;
-        static uint32_t last_update = 0;
+  #       static size_t total_leds = 0;
+  #       static ptrdiff_t cycle_len = 0;
+  #       static ptrdiff_t offset = 0;
+  #       static ptrdiff_t last_drawn_offset = -1;
+  #       static size_t last_drawn_leds = 0;
+  #       static ptrdiff_t last_offset = 0;
+  #       static bool has_last_offset = false;
+  #       static uint32_t last_update = 0;
 
-        const uint32_t now_ms = millis();
-        if (now_ms - last_update < kUpdateIntervalMs) {
-          return;
-        }
-        last_update = now_ms;
+  #       const uint32_t now_ms = millis();
+  #       if (now_ms - last_update < kUpdateIntervalMs) {
+  #         return;
+  #       }
+  #       last_update = now_ms;
 
-        LightChannel *ch = id(light_ctrl)->GetChannel("main");
-        if (ch == nullptr || !ch->Valid()) {
-          return;
-        }
+  #       LightChannel *ch = id(light_ctrl)->GetChannel("main");
+  #       if (ch == nullptr || !ch->Valid()) {
+  #         return;
+  #       }
 
-        const size_t current_leds = ch->NumberOfLeds();
-        if (current_leds == 0) {
-          return;
-        }
+  #       const size_t current_leds = ch->NumberOfLeds();
+  #       if (current_leds == 0) {
+  #         return;
+  #       }
 
-        if (current_leds != total_leds || cycle_len <= 0) {
-          total_leds = current_leds;
-          cycle_len = static_cast<ptrdiff_t>(total_leds / kNumFlags);
-          ESP_LOGI("light_ctrl", "Cycle Len: %d", static_cast<int>(cycle_len));
-          if (cycle_len <= 0) {
-            return;
-          }
-          offset = ((offset % cycle_len) + cycle_len) % cycle_len;
-          has_last_offset = false;
-        }
+  #       if (current_leds != total_leds || cycle_len <= 0) {
+  #         total_leds = current_leds;
+  #         cycle_len = static_cast<ptrdiff_t>(total_leds / kNumFlags);
+  #         ESP_LOGI("light_ctrl", "Cycle Len: %d", static_cast<int>(cycle_len));
+  #         if (cycle_len <= 0) {
+  #           return;
+  #         }
+  #         offset = ((offset % cycle_len) + cycle_len) % cycle_len;
+  #         has_last_offset = false;
+  #       }
 
-        if (offset == last_drawn_offset && total_leds == last_drawn_leds) {
-          return;
-        }
+  #       if (offset == last_drawn_offset && total_leds == last_drawn_leds) {
+  #         return;
+  #       }
 
-        const ptrdiff_t expected_offset =
-            has_last_offset ? ((last_offset + 1) % cycle_len) : offset;
-        const bool jumped = has_last_offset && (offset != expected_offset);
+  #       const ptrdiff_t expected_offset =
+  #           has_last_offset ? ((last_offset + 1) % cycle_len) : offset;
+  #       const bool jumped = has_last_offset && (offset != expected_offset);
 
-        const int64_t t0_us = esp_timer_get_time();
+  #       const int64_t t0_us = esp_timer_get_time();
 
-        ch->ClearLeds();
+  #       ch->ClearLeds();
 
-        const ptrdiff_t n_leds = static_cast<ptrdiff_t>(total_leds);
-        auto fill_wrapped = [&](ptrdiff_t start, ptrdiff_t count, LightPixel color) {
-          if (n_leds <= 0 || count <= 0) {
-            return;
-          }
-          ptrdiff_t s = ((start % n_leds) + n_leds) % n_leds;
-          ptrdiff_t e = s + count - 1;
-          if (e < n_leds) {
-            ch->FillLed(s, e, color);
-          } else {
-            ch->FillLed(s, n_leds - 1, color);
-            ch->FillLed(0, e % n_leds, color);
-          }
-        };
+  #       const ptrdiff_t n_leds = static_cast<ptrdiff_t>(total_leds);
+  #       auto fill_wrapped = [&](ptrdiff_t start, ptrdiff_t count, LightPixel color) {
+  #         if (n_leds <= 0 || count <= 0) {
+  #           return;
+  #         }
+  #         ptrdiff_t s = ((start % n_leds) + n_leds) % n_leds;
+  #         ptrdiff_t e = s + count - 1;
+  #         if (e < n_leds) {
+  #           ch->FillLed(s, e, color);
+  #         } else {
+  #           ch->FillLed(s, n_leds - 1, color);
+  #           ch->FillLed(0, e % n_leds, color);
+  #         }
+  #       };
 
-        for (size_t flag = 0; flag < kNumFlags; ++flag) {
-          const ptrdiff_t base = static_cast<ptrdiff_t>(flag) * cycle_len + offset;
-          for (size_t c = 0; c < kNumColors; ++c) {
-            const ptrdiff_t seg_start = base + static_cast<ptrdiff_t>(c) * kPixelsPerColor;
-            fill_wrapped(seg_start, kPixelsPerColor, kColors[c]);
-          }
-        }
+  #       for (size_t flag = 0; flag < kNumFlags; ++flag) {
+  #         const ptrdiff_t base = static_cast<ptrdiff_t>(flag) * cycle_len + offset;
+  #         for (size_t c = 0; c < kNumColors; ++c) {
+  #           const ptrdiff_t seg_start = base + static_cast<ptrdiff_t>(c) * kPixelsPerColor;
+  #           fill_wrapped(seg_start, kPixelsPerColor, kColors[c]);
+  #         }
+  #       }
 
-        ch->Render();
+  #       ch->Render();
 
-        const float draw_ms = static_cast<float>(esp_timer_get_time() - t0_us) / 1000.0f;
-        const bool slow = draw_ms > 25.0f;
+  #       const float draw_ms = static_cast<float>(esp_timer_get_time() - t0_us) / 1000.0f;
+  #       const bool slow = draw_ms > 25.0f;
 
-        if (jumped || slow) {
-          ESP_LOGW("light_ctrl", "off=%d (exp=%d) draw=%.1fms%s%s",
-                   static_cast<int>(offset), static_cast<int>(expected_offset),
-                   draw_ms,
-                   jumped ? " [OFFSET_JUMP]" : "",
-                   slow ? " [SLOW_DRAW]" : "");
-        }
+  #       if (jumped || slow) {
+  #         ESP_LOGW("light_ctrl", "off=%d (exp=%d) draw=%.1fms%s%s",
+  #                  static_cast<int>(offset), static_cast<int>(expected_offset),
+  #                  draw_ms,
+  #                  jumped ? " [OFFSET_JUMP]" : "",
+  #                  slow ? " [SLOW_DRAW]" : "");
+  #       }
 
-        last_drawn_offset = offset;
-        last_drawn_leds = total_leds;
-        last_offset = offset;
-        has_last_offset = true;
-        offset = (offset + 1) % cycle_len;
+  #       last_drawn_offset = offset;
+  #       last_drawn_leds = total_leds;
+  #       last_offset = offset;
+  #       has_last_offset = true;
+  #       offset = (offset + 1) % cycle_len;
 
 lua_engine:
   id: my_lua
