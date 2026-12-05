@@ -1,0 +1,122 @@
+esphome:
+  name: feather-ws2815
+  on_boot:
+    priority: 600
+    then:
+      - light.turn_on:
+          id: ws2815_strip
+          brightness: 10%
+          effect: "Pride Marquee"
+
+esp32:
+  board: featheresp32
+  framework:
+    type: esp-idf
+
+psram:
+  mode: quad   # Use 'quad' for standard ESP32 / WROVER, 'octal' for ESP32-S3 N8R8/N16R8
+  speed: 80MHz
+
+logger:
+
+external_components:
+  - source:
+      type: local
+      path: custom_components
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: ws2815_strip
+    name: "WS2815 LED Strip"
+    pin: GPIO15
+    num_leds: 1000
+    rgb_order: RGB
+    chipset: WS2812
+    max_refresh_rate: 50ms
+    default_transition_length: 0s
+    effects:
+      - addressable_lambda:
+          name: "Pride Marquee"
+          update_interval: 100ms
+          lambda: |-
+            static int offset = 0;
+            static const Color colors[6] = {
+              Color(255, 0, 0),     // Red
+              Color(255, 110, 0),   // Orange
+              Color(255, 220, 0),   // Yellow
+              Color(0, 255, 0),     // Green
+              Color(0, 60, 255),    // Blue
+              Color(160, 0, 255)    // Violet
+            };
+
+            const int num_flags = 5;
+            const int pixels_per_color = 8;
+            const int cycle_len = it.size() / num_flags; // 1000 / 5 = 200 pixels per cycle
+
+            for (int i = 0; i < it.size(); i++) {
+              int pos = (i - offset) % cycle_len;
+              if (pos < 0) pos += cycle_len;
+
+              int color_idx = pos / pixels_per_color;
+              if (color_idx < 6) {
+                it[i] = colors[color_idx];
+              } else {
+                it[i] = Color::BLACK;
+              }
+            }
+            offset = (offset + 1) % cycle_len;
+#text_sensor:
+#  - platform: template
+#    name: "Lua Studio"
+#    icon: "mdi:code-braces"
+#    update_interval: 60s
+#    lambda: |-
+#      return {"http://" + App.get_name() + ".local/lua"};
+
+web_server:
+  port: 80
+
+lua_engine:
+  id: my_lua
+  max_instructions: 100000
+  lights:
+    - name: main
+      id: ws2815_strip
+  script: |-
+    local strip = light_strip("main")
+    local total_leds = light_count(strip)
+    esphome_log("LED count: " .. tostring(total_leds))
+ 
+
+lua_web:
+  lua_engine_id: my_lua
+  max_script_size: 1MB
+
+
+# Optional web uploader wired to the engine ID
+#lua_web:
+#  lua_engine_id: my_lua
+
+# Bonus: You can also trigger it from Home Assistant services via lambda!
+#api:
+#  services:
+#    - service: run_lua
+#      variables:
+#        code: string
+#      then:
+#        - lambda: |-
+#            id(my_lua).queue_script(code);
+
+#lua_web:
+#  lua_engine_id: my_lua
+#  max_script_size: 1MB   # Accepts values like 64KB, 1MB, or raw bytes (1048576)
+
+#lua_web:
+#  lua_engine_id: my_lua
+#  #sd_mount_path: "/sdcard"
+#  #default_script: "main.lua"
+#  max_script_size: 1MB

@@ -1,0 +1,23 @@
+#pragma once
+#include "esphome/core/component.h"
+#include "esphome/core/log.h"
+#include <EspLuaEngine.h>
+#include <string>
+
+namespace esphome {
+namespace lua_engine {
+
+class LuaEngineComponent : public Component {
+ public:
+  void setup() override;
+  void loop() override;
+  void set_script(const std::string &script) { this->script_ = script; }
+
+ protected:
+  EspLuaEngine *lua_{nullptr};
+  std::string script_;
+  static int l_esphome_log(lua_State *L);
+};
+
+}  // namespace lua_engine
+}  // namespace esphome
