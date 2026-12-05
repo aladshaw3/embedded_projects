@@ -42,9 +42,9 @@ class LightChannel {
     void ClearLeds();
     void SetBuffer(const uint8_t *data, size_t byte_len, size_t start_idx, bool has_white);
     void Render();
-    void SetState(light::LightState *s) { this->state = s; }
-    light::LightState *GetState() const { return this->state; }
-    void SetNumLeds(size_t count) { this->num_leds = count; }
+    void SetState(light::LightState *s);
+    light::LightState *GetState() const;
+    void SetNumLeds(size_t count);
 
   protected:
     light::AddressableLight *Output() const;
