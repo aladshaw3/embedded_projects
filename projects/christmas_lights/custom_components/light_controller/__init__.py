@@ -36,7 +36,7 @@ async def to_code(config):
     for entry in config[CONF_LIGHTS]:
         light_var = await cg.get_variable(entry[CONF_ID])
         cg.add(var.AddLight(entry[CONF_NAME], light_var))
-    cg.add(var.Finish())
+    cg.add(var.FinishedAdding())
 
     for conf in config.get(CONF_ON_LOOP, []):
         await automation.build_callback_automation(

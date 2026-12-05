@@ -66,13 +66,14 @@ class LightControllerComponent : public Component {
     uint8_t *BuildVramSnapshot(size_t *out_len);
     bool WriteVramBytes(const std::string &strip_id, size_t offset,
                         const uint8_t *data, size_t byte_len, bool has_white, bool show);
-    void Finish();
+    void FinishedAdding();
     LightChannel *GetChannel(const std::string &name);
+    void RenderAll();
 
+    // ESP HOME SECTION
     void setup() override;
     void loop() override;
     float get_setup_priority() const override;
-
     template <typename F>
     void add_on_loop_callback(F &&callback) {
       this->on_loop_callbacks_.add(std::forward<F>(callback));

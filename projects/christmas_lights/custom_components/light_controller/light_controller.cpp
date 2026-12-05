@@ -7,6 +7,7 @@ namespace esphome {
 namespace light_controller {
 
 namespace {
+/// @todo move to psram pointer
 std::vector<uint8_t> g_snapshot_buf;
 }  // namespace
 
@@ -208,6 +209,18 @@ void LightChannel::Render() {
   out->schedule_show();
 }
 
+void LightChannel::SetState(light::LightState *s) {
+    this->state = s;
+}
+
+light::LightState *LightChannel::GetState() const {
+    return this->state;
+}
+
+void LightChannel::SetNumLeds(size_t count) {
+    this->num_leds = count;
+}
+
 bool LightChannel::ClampRange(ptrdiff_t &start, ptrdiff_t &stop, size_t &s_idx,
                               size_t &e_idx) const {
   auto *out = Output();
@@ -374,8 +387,8 @@ bool LightControllerComponent::WriteVramBytes(const std::string &strip_id, size_
   return true;
 }
 
-void LightControllerComponent::Finish() {
-  ESP_LOGI("light_ctrl", "Finish Called");
+void LightControllerComponent::FinishedAdding() {
+  ESP_LOGI("light_ctrl", "FinishedAdding Called");
   for (auto &ch : this->lights) {
     if (ch.NumberOfLeds() == 0 && ch.GetState() != nullptr) {
       auto *addr =
@@ -394,6 +407,12 @@ LightChannel *LightControllerComponent::GetChannel(const std::string &name) {
     }
   }
   return nullptr;
+}
+
+void LightControllerComponent::RenderAll() {
+  for (auto &ch : this->lights) {
+    ch.Render();
+  }
 }
 
 void LightControllerComponent::setup() {}
