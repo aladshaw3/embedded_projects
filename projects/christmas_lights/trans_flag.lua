@@ -106,5 +106,5 @@ function on_loop(now_ms)
   last_drawn_leds = total_leds
 
   log_frame_diagnostics(now_ms, offset, draw_us)
-  -- offset = (offset + 1) % cycle_len
+  offset = (offset + 1) % cycle_len
 end

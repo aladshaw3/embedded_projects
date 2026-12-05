@@ -80,6 +80,142 @@ light:
 web_server:
   port: 80
 
+light_controller:
+  id: light_ctrl
+  lights:
+    - name: main
+      id: ws2815_strip
+  on_loop:
+    - lambda: |-
+        using esphome::light_controller::LightPixel;
+
+        static constexpr LightPixel kColors[5] = {
+            {91, 206, 250, 0},  // Light Blue
+            {245, 169, 184, 0}, // Pink
+            {255, 255, 255, 0}, // White
+            {245, 169, 184, 0}, // Pink
+            {91, 206, 250, 0},  // Light Blue
+        };
+        static constexpr size_t kNumColors = sizeof(kColors) / sizeof(kColors[0]);
+        static constexpr size_t kNumFlags = 5;
+        static constexpr size_t kPixelsPerColor = 8;
+        static constexpr uint32_t kUpdateIntervalMs = 200;
+
+        static int total_leds = 0;
+        static int cycle_len = 0;
+        static int offset = 0;
+        static int last_drawn_offset = -1;
+        static int last_drawn_leds = 0;
+        static uint32_t last_update = 0;
+        static int last_offset = -1;
+        static bool has_last_offset = false;
+        static uint32_t last_step_ms = 0;
+        static bool has_last_step_ms = false;
+        static uint32_t step_count = 0;
+        static std::vector<LightPixel> vram_frame;
+        static std::vector<uint8_t> packed_bytes;
+
+        const uint32_t now_ms = millis();
+        if (now_ms - last_update < kUpdateIntervalMs) {
+          return;
+        }
+        last_update = now_ms;
+
+        auto *strip_state = id(ws2815_strip);
+        if (strip_state == nullptr) {
+          return;
+        }
+        auto *out = static_cast<light::AddressableLight *>(strip_state->get_output());
+        if (out == nullptr) {
+          return;
+        }
+
+        const int current_leds = static_cast<int>(out->size());
+        if (current_leds <= 0) {
+          return;
+        }
+        if (current_leds != total_leds || cycle_len <= 0) {
+          total_leds = current_leds;
+          cycle_len = (kNumFlags > 0) ? (total_leds / static_cast<int>(kNumFlags)) : 0;
+          ESP_LOGI("light_ctrl", "Cycle Len: %d", cycle_len);
+          if (cycle_len <= 0) {
+            return;
+          }
+          offset %= cycle_len;
+        }
+
+        if (offset == last_drawn_offset && total_leds == last_drawn_leds) {
+          return;
+        }
+
+        const int64_t t0_us = esp_timer_get_time();
+
+        vram_frame.assign(static_cast<size_t>(total_leds), LightPixel{0, 0, 0, 0});
+
+        auto fill_wrapped = [&](int start_idx, int end_idx, LightPixel col) {
+          if (total_leds <= 0) return;
+          start_idx = ((start_idx % total_leds) + total_leds) % total_leds;
+          end_idx = ((end_idx % total_leds) + total_leds) % total_leds;
+          if (start_idx <= end_idx) {
+            for (int i = start_idx; i <= end_idx; ++i) {
+              vram_frame[static_cast<size_t>(i)] = col;
+            }
+          } else {
+            for (int i = start_idx; i < total_leds; ++i) {
+              vram_frame[static_cast<size_t>(i)] = col;
+            }
+            for (int i = 0; i <= end_idx; ++i) {
+              vram_frame[static_cast<size_t>(i)] = col;
+            }
+          }
+        };
+
+        for (size_t flag = 0; flag < kNumFlags; ++flag) {
+          const int base = static_cast<int>(flag) * cycle_len + offset;
+          for (size_t c = 0; c < kNumColors; ++c) {
+            const int seg_start = base + static_cast<int>(c * kPixelsPerColor);
+            const int seg_end = seg_start + static_cast<int>(kPixelsPerColor) - 1;
+            fill_wrapped(seg_start, seg_end, kColors[c]);
+          }
+        }
+
+        packed_bytes.resize(static_cast<size_t>(total_leds) * 3);
+        for (int i = 0; i < total_leds; ++i) {
+          const LightPixel &px = vram_frame[static_cast<size_t>(i)];
+          packed_bytes[static_cast<size_t>(i) * 3 + 0] = px.r;
+          packed_bytes[static_cast<size_t>(i) * 3 + 1] = px.g;
+          packed_bytes[static_cast<size_t>(i) * 3 + 2] = px.b;
+        }
+
+        id(light_ctrl)->WriteVramBytes("main", 0, packed_bytes.data(), packed_bytes.size(),
+                                       false, true);
+
+        const float draw_ms = static_cast<float>(esp_timer_get_time() - t0_us) / 1000.0f;
+
+        last_drawn_offset = offset;
+        last_drawn_leds = total_leds;
+
+        const uint32_t dt_ms = has_last_step_ms ? (now_ms - last_step_ms) : 0;
+        const int expected_offset = has_last_offset ? ((last_offset + 1) % cycle_len) : offset;
+        const bool jumped = has_last_offset && (offset != expected_offset);
+        const bool slow = draw_ms > 25.0f;
+
+        step_count++;
+        if (jumped || slow || (step_count % 20 == 0)) {
+          ESP_LOGI("light_ctrl", "step=%u off=%d (exp=%d) dt=%ums draw=%.1fms%s%s",
+                   static_cast<unsigned>(step_count), offset, expected_offset,
+                   static_cast<unsigned>(dt_ms), draw_ms,
+                   jumped ? " [OFFSET_JUMP]" : "",
+                   slow ? " [SLOW_DRAW]" : "");
+        }
+
+        last_offset = offset;
+        has_last_offset = true;
+        last_step_ms = now_ms;
+        has_last_step_ms = true;
+
+        offset = (offset + 1) % cycle_len;
+
 lua_engine:
   id: my_lua
   max_instructions: 100000
