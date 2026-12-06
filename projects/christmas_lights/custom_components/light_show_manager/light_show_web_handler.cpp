@@ -302,6 +302,56 @@ void LightShowWebHandler::handleRequest(AsyncWebServerRequest *request) {
     request->send(200, "application/octet-stream", payload.c_str());
     return;
   }
+  if (path == "/lua/vram" && request->method() == HTTP_POST) {
+    const char *buf = this->mgr_->staging_buffer();
+    size_t len = this->mgr_->staging_len();
+    bool overflow = this->mgr_->staging_overflow();
+    if (overflow || buf == nullptr) {
+      ESP_LOGE(TAG, "POST /lua/vram rejected: overflow=%d buf=%p len=%zu",
+               overflow ? 1 : 0, buf, len);
+      this->mgr_->reset_staging();
+      request->send(413, "text/plain", "Payload too large or staging buffer unavailable");
+      return;
+    }
+    if (len == 0) {
+      ESP_LOGW(TAG, "POST /lua/vram received empty payload");
+      this->mgr_->reset_staging();
+      request->send(400, "text/plain", "ERR: empty VRAM payload");
+      return;
+    }
+
+    std::string strip_id = extract_query_param(full_url, "strip");
+    if (strip_id.empty()) {
+      strip_id = extract_query_param(full_url, "channel");
+    }
+    if (strip_id.empty()) {
+      this->mgr_->reset_staging();
+      request->send(400, "text/plain", "ERR: missing strip parameter");
+      return;
+    }
+
+    std::string offset_str = extract_query_param(full_url, "offset");
+    size_t offset = offset_str.empty() ? 0 : static_cast<size_t>(std::strtoull(offset_str.c_str(), nullptr, 10));
+
+    std::string white_str = extract_query_param(full_url, "white");
+    bool has_white = (white_str == "1" || white_str == "true");
+
+    std::string show_str = extract_query_param(full_url, "show");
+    bool show = show_str.empty() ? true : (show_str == "1" || show_str == "true");
+
+    bool ok = this->mgr_->write_vram(strip_id, offset, reinterpret_cast<const uint8_t *>(buf),
+                                     len, has_white, show);
+    this->mgr_->reset_staging();
+    if (!ok) {
+      ESP_LOGW(TAG, "POST /lua/vram failed: strip='%s' offset=%zu len=%zu white=%d show=%d",
+               strip_id.c_str(), offset, len, has_white ? 1 : 0, show ? 1 : 0);
+      request->send(400, "text/plain", "ERR: write_vram failed");
+      return;
+    }
+
+    request->send(200, "text/plain", "OK");
+    return;
+  }
 
   if (path == "/lua/logs" && request->method() == HTTP_GET) {
     std::string json = this->mgr_->get_logs_json();
