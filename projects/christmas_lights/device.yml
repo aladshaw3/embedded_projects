@@ -34,9 +34,10 @@ light:
     name: "WS2815 LED Strip"
     pin: GPIO15
     num_leds: 1000
+    use_psram: false
     rgb_order: RGB
     chipset: WS2812
-    max_refresh_rate: 50ms
+    max_refresh_rate: 33ms
     default_transition_length: 0s
     effects:
       - addressable_lambda:
