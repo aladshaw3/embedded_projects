@@ -36,7 +36,7 @@ light:
     num_leds: 1000
     rgb_order: RGB
     chipset: WS2812
-    max_refresh_rate: 33ms
+    max_refresh_rate: 50ms
     default_transition_length: 0s
     effects:
       - addressable_lambda:
@@ -85,9 +85,9 @@ web_server_base:
 web_server:
   port: 80
 
-mqtt:
-  id: mqtt_client_id
-  broker: !secret mqtt_broker
+#mqtt:
+#  id: mqtt_client_id
+#  broker: !secret mqtt_broker
 
 light_controller:
   id: light_ctrl
