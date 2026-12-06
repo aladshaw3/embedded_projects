@@ -337,6 +337,27 @@ std::string LightShowManager::sanitize_filename(const std::string &raw) const {
   }
   return clean;
 }
+bool LightShowManager::clear_script(std::string &status_out) {
+  if (this->engine_ == nullptr) {
+    status_out = "ERR: engine not initialized";
+    ESP_LOGW(TAG, "%s", status_out.c_str());
+    return false;
+  }
+
+  // Use your engine's dedicated stop/clear method if available (e.g. StopScript()),
+  // or queue an empty script to stop execution.
+  this->engine_->QueueScript("--", 2);
+
+  this->active_script_.clear();
+  if (this->storage_ != nullptr && this->storage_->is_mounted()) {
+    this->storage_->save_active_script("");
+  }
+
+  ++this->script_generation_;
+  status_out = "Cleared active script";
+  ESP_LOGI(TAG, "%s", status_out.c_str());
+  return true;
+}
 
 }  // namespace light_show
 }  // namespace esphome

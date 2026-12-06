@@ -167,7 +167,7 @@ bool LightShowWebHandler::canHandle(AsyncWebServerRequest *request) const {
   std::string path(path_ref.c_str(), path_ref.size());
   return path == "/lua" || path == "/lua/" || path == "/lua/run" || path == "/lua/upload" ||
          path == "/lua/scripts" || path == "/lua/files" || path == "/lua/read" || path == "/lua/select" ||
-         path == "/lua/delete" || path == "/lua/logs" || path == "/lua/vram";
+         path == "/lua/delete" || path == "/lua/logs" || path == "/lua/vram" || path == "/lua/clear";
 }
 
 void LightShowWebHandler::handleBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index,
@@ -393,7 +393,17 @@ void LightShowWebHandler::handleRequest(AsyncWebServerRequest *request) {
     request->send(ok ? 200 : 400, "text/plain", status.c_str());
     return;
   }
-
+  if (path == "/lua/clear" && request->method() == HTTP_POST) {
+    std::string status;
+    bool ok = this->mgr_->clear_script(status);
+    if (!ok) {
+      ESP_LOGW(TAG, "POST /lua/clear failed: %s", status.c_str());
+    }
+    request->send(ok ? 200 : 400, "text/plain",
+                  status.empty() ? (ok ? "Cleared active script" : "Failed to clear script")
+                                 : status.c_str());
+    return;
+  }
   if (path == "/lua/upload" && request->method() == HTTP_POST) {
     const char *buf = this->mgr_->staging_buffer();
     size_t len = this->mgr_->staging_len();

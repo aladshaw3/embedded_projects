@@ -1,110 +1,110 @@
-local strip = light_strip("main")
-local total_leds = light_count(strip)
-
-local colors = {
-  {91, 206, 250},  -- Light Blue
-  {245, 169, 184}, -- Pink
-  {255, 255, 255}, -- White
-  {245, 169, 184}, -- Pink
-  {91, 206, 250}   -- Light Blue
+local COLORS = {
+  { 91,  206, 250, 0 }, -- Light Blue
+  { 245, 169, 184, 0 }, -- Pink
+  { 255, 255, 255, 0 }, -- White
+  { 245, 169, 184, 0 }, -- Pink
+  { 91,  206, 250, 0 }, -- Light Blue
 }
 
-local num_flags = 5
-local pixels_per_color = 8
-local cycle_len = (num_flags > 0) and math.floor(total_leds / num_flags) or 0
-esphome_log("Cycle Len: " .. cycle_len)
-local flag_width = #colors * pixels_per_color        -- 40 pixels wide
+local NUM_COLORS = #COLORS
+local NUM_FLAGS = 5
+local PIXELS_PER_COLOR = 8
+local UPDATE_INTERVAL_MS = 100
+local SLOW_DRAW_MS = 40.0
 
+local total_leds = 0
+local cycle_len = 0
 local offset = 0
-local last_drawn_offset = nil
+local last_drawn_offset = -1
 local last_drawn_leds = 0
-local last_update = 0
-local update_interval = 200 -- ms
+local last_offset = 0
+local has_last_offset = false
+local last_update_ms = 0
 
-local last_offset = nil
-local last_step_ms = nil
-local step_count = 0
-
-local function fill_wrapped(s, start_idx, end_idx, r, g, b)
-  if total_leds <= 0 then
+local function fill_wrapped(ch_name, n_leds, start_pos, count, px)
+  if n_leds <= 0 or count <= 0 then
     return
   end
-  start_idx = start_idx % total_leds
-  end_idx = end_idx % total_leds
-  if start_idx <= end_idx then
-    fill_led(s, start_idx, end_idx, r, g, b)
+
+  local len = math.min(count, n_leds)
+  local s = math.floor(((start_pos % n_leds) + n_leds) % n_leds)
+  local end_no_wrap = s + len - 1
+
+  if end_no_wrap < n_leds then
+    light_ctrl.fill_led(ch_name, s, end_no_wrap, px[1], px[2], px[3], px[4])
   else
-    fill_led(s, start_idx, total_leds - 1, r, g, b)
-    fill_led(s, 0, end_idx, r, g, b)
+    light_ctrl.fill_led(ch_name, s, n_leds - 1, px[1], px[2], px[3], px[4])
+    local rem = len - (n_leds - s)
+    if rem > 0 then
+      light_ctrl.fill_led(ch_name, 0, rem - 1, px[1], px[2], px[3], px[4])
+    end
   end
 end
 
-local function log_frame_diagnostics(now_ms, current_offset, draw_us)
-  local dt_ms = last_step_ms and (now_ms - last_step_ms) or 0
-  local expected_offset = last_offset and ((last_offset + 1) % cycle_len) or current_offset
-  local jumped = (last_offset ~= nil) and (current_offset ~= expected_offset)
-  local slow = draw_us > 25000
+function on_loop(now_ms)
+  if (now_ms - last_update_ms) < UPDATE_INTERVAL_MS then
+    return
+  end
+  last_update_ms = now_ms
 
-  step_count = step_count + 1
-  if jumped or slow or (step_count % 20 == 0) then
+  if not light_ctrl.valid("main") then
+    return
+  end
+
+  local current_leds = light_ctrl.num_leds("main")
+  if current_leds <= 0 then
+    return
+  end
+
+  if current_leds ~= total_leds or cycle_len <= 0 then
+    total_leds = current_leds
+    cycle_len = math.floor(total_leds / NUM_FLAGS)
+    esphome_log("Cycle Len: " .. tostring(cycle_len))
+    if cycle_len <= 0 then
+      return
+    end
+    offset = math.floor(((offset % cycle_len) + cycle_len) % cycle_len)
+    has_last_offset = false
+  end
+
+  if offset == last_drawn_offset and total_leds == last_drawn_leds then
+    return
+  end
+
+  local expected_offset = has_last_offset and math.floor((last_offset + 1) % cycle_len) or offset
+  local jumped = has_last_offset and (offset ~= expected_offset)
+
+  local t0_us = esp_time_us()
+
+  light_ctrl.clear_leds("main")
+
+  for flag = 0, NUM_FLAGS - 1 do
+    local base = flag * cycle_len + offset
+    for c = 1, NUM_COLORS do
+      local seg_start = base + (c - 1) * PIXELS_PER_COLOR
+      fill_wrapped("main", total_leds, seg_start, PIXELS_PER_COLOR, COLORS[c])
+    end
+  end
+
+  light_ctrl.render("main")
+
+  local draw_ms = (esp_time_us() - t0_us) / 1000.0
+  local slow = draw_ms > SLOW_DRAW_MS
+
+  if jumped or slow then
     esphome_log(string.format(
-      "step=%d off=%d (exp=%d) dt=%dms draw=%.1fms%s%s",
-      step_count,
-      current_offset,
+      "off=%d (exp=%d) draw=%.1fms%s%s",
+      offset,
       expected_offset,
-      dt_ms,
-      draw_us / 1000.0,
+      draw_ms,
       jumped and " [OFFSET_JUMP]" or "",
       slow and " [SLOW_DRAW]" or ""
     ))
   end
 
-  last_offset = current_offset
-  last_step_ms = now_ms
-end
-
-function on_loop(now_ms)
-  -- Throttle execution to match update_interval: 200ms
-  if now_ms - last_update < update_interval then
-    return
-  end
-  last_update = now_ms
-
-  -- Refresh LED count in case the strip finished initializing after script load
-  if total_leds <= 0 or cycle_len <= 0 then
-    total_leds = light_count(strip)
-    cycle_len = (num_flags > 0) and math.floor(total_leds / num_flags) or 0
-    if total_leds <= 0 or cycle_len <= 0 then
-      return
-    end
-  end
-
-  -- Skip redrawing when offset and LED count have not changed
-  if offset == last_drawn_offset and total_leds == last_drawn_leds then
-    return
-  end
-
-  local t0 = esp_time_us()
-
-  clear_led(strip)
-
-  for flag = 0, num_flags - 1 do
-    local base = (flag * cycle_len) + offset
-
-    for c = 1, #colors do
-      local col = colors[c]
-      local seg_start = base + ((c - 1) * pixels_per_color)
-      local seg_end = seg_start + pixels_per_color - 1
-      fill_wrapped(strip, seg_start, seg_end, col[1], col[2], col[3])
-    end
-  end
-
-  light_show(strip)
-  local draw_us = esp_time_us() - t0
-
   last_drawn_offset = offset
   last_drawn_leds = total_leds
-
-  log_frame_diagnostics(now_ms, offset, draw_us)
-  offset = (offset + 1) % cycle_len
+  last_offset = offset
+  has_last_offset = true
+  offset = math.floor((offset + 1) % cycle_len)
 end

@@ -52,7 +52,7 @@ class LightShowManager : public Component {
   const std::string &active_script() const;
   uint32_t script_generation() const;
   light_scripting_engine::LightScriptingEngineComponent *engine() const;
-
+  bool clear_script(std::string &status_out);
  protected:
   light_controller::LightControllerComponent *controller_{nullptr};
   std::string sanitize_filename(const std::string &raw) const;
