@@ -24,7 +24,7 @@ namespace light_scripting_engine {
 constexpr size_t kMaxScriptSize = 1024 * 100;
 constexpr size_t kMaxLogLines = 50;
 constexpr size_t kMaxLogLineLen = 256;
-constexpr size_t kLuaArenaSize = 1024 * 100;  // 1 MB pre-allocated PSRAM arena for Lua VM
+constexpr size_t kLuaArenaSize = 1024 * 1000;  // 1 MB pre-allocated PSRAM arena for Lua VM
 
 class LightScriptingEngineComponent : public Component {
  public:

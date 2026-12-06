@@ -1,7 +1,9 @@
 #include "light_controller.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 
 namespace esphome {
 namespace light_controller {
@@ -9,6 +11,32 @@ namespace light_controller {
 namespace {
 /// @todo move to psram pointer
 std::vector<uint8_t> g_snapshot_buf;
+
+constexpr float kTwoPi = 6.28318530717958647692f;
+
+inline uint8_t lerp_u8(uint8_t a, uint8_t b, float t) {
+  const float v = static_cast<float>(a) + (static_cast<float>(b) - static_cast<float>(a)) * t;
+  if (v <= 0.0f) return 0;
+  if (v >= 255.0f) return 255;
+  return static_cast<uint8_t>(v + 0.5f);
+}
+
+inline uint8_t add_sat_u8(uint8_t a, uint8_t b) {
+  const uint16_t sum = static_cast<uint16_t>(a) + static_cast<uint16_t>(b);
+  return static_cast<uint8_t>(sum > 255u ? 255u : sum);
+}
+
+size_t normalize_signed_phase(ptrdiff_t phase, size_t period) {
+  if (period == 0) {
+    return 0;
+  }
+  const ptrdiff_t p = static_cast<ptrdiff_t>(period);
+  ptrdiff_t rem = phase % p;
+  if (rem < 0) {
+    rem += p;
+  }
+  return static_cast<size_t>(rem);
+}
 }  // namespace
 
 bool LightPixel::operator==(const LightPixel &other) const {
@@ -64,12 +92,11 @@ bool LightChannel::GetLed(ptrdiff_t idx, LightPixel &out_px) const {
 }
 
 void LightChannel::FillLed(ptrdiff_t start, ptrdiff_t stop, LightPixel color) {
-  auto *out = Output();
   size_t s_idx = 0, e_idx = 0;
   if (!ClampRange(start, stop, s_idx, e_idx)) {
     return;
   }
-
+  auto *out = Output();
   const Color col(color.r, color.g, color.b, color.w);
   for (size_t i = s_idx; i <= e_idx; ++i) {
     (*out)[i] = col;
@@ -113,12 +140,11 @@ void LightChannel::FillHSV(ptrdiff_t start, ptrdiff_t stop, float h_start, float
 }
 
 void LightChannel::FadeLed(ptrdiff_t start, ptrdiff_t stop, uint8_t amount) {
-  auto *out = Output();
   size_t s_idx = 0, e_idx = 0;
   if (!ClampRange(start, stop, s_idx, e_idx)) {
     return;
   }
-
+  auto *out = Output();
   const uint16_t scale = static_cast<uint16_t>(255 - amount);
   for (size_t i = s_idx; i <= e_idx; ++i) {
     const Color c = (*out)[i].get();
@@ -136,9 +162,9 @@ void LightChannel::ShiftLed(ptrdiff_t step, bool wrap) {
     return;
   }
 
-  std::vector<Color> buf(n);
+  shift_buf_.resize(n);
   for (size_t i = 0; i < n; ++i) {
-    buf[i] = (*out)[i].get();
+    shift_buf_[i] = (*out)[i].get();
   }
 
   if (step > 0) {
@@ -147,10 +173,10 @@ void LightChannel::ShiftLed(ptrdiff_t step, bool wrap) {
       return;
     }
     if (wrap) {
-      std::rotate(buf.begin(), buf.begin() + (n - s), buf.end());
+      std::rotate(shift_buf_.begin(), shift_buf_.begin() + (n - s), shift_buf_.end());
     } else {
-      std::memmove(&buf[s], &buf[0], (n - s) * sizeof(Color));
-      std::fill(buf.begin(), buf.begin() + s, Color(0, 0, 0, 0));
+      std::memmove(&shift_buf_[s], &shift_buf_[0], (n - s) * sizeof(Color));
+      std::fill(shift_buf_.begin(), shift_buf_.begin() + s, Color(0, 0, 0, 0));
     }
   } else {
     const size_t s = static_cast<size_t>(-step) % n;
@@ -158,15 +184,15 @@ void LightChannel::ShiftLed(ptrdiff_t step, bool wrap) {
       return;
     }
     if (wrap) {
-      std::rotate(buf.begin(), buf.begin() + s, buf.end());
+      std::rotate(shift_buf_.begin(), shift_buf_.begin() + s, shift_buf_.end());
     } else {
-      std::memmove(&buf[0], &buf[s], (n - s) * sizeof(Color));
-      std::fill(buf.begin() + (n - s), buf.end(), Color(0, 0, 0, 0));
+      std::memmove(&shift_buf_[0], &shift_buf_[s], (n - s) * sizeof(Color));
+      std::fill(shift_buf_.begin() + (n - s), shift_buf_.end(), Color(0, 0, 0, 0));
     }
   }
 
   for (size_t i = 0; i < n; ++i) {
-    (*out)[i] = buf[i];
+    (*out)[i] = shift_buf_[i];
   }
 }
 
@@ -186,19 +212,163 @@ void LightChannel::SetBuffer(const uint8_t *data, size_t byte_len, size_t start_
                              bool has_white) {
   auto *out = Output();
   const size_t count = ActiveCount(out);
-  if (count == 0 || data == nullptr) {
+  if (count == 0 || data == nullptr || start_idx >= count) {
     return;
   }
 
   const size_t stride = has_white ? 4 : 3;
-  const size_t pixel_count = byte_len / stride;
-  for (size_t i = 0; i < pixel_count && (start_idx + i) < count; ++i) {
+  const size_t pixel_count = std::min(byte_len / stride, count - start_idx);
+  for (size_t i = 0; i < pixel_count; ++i) {
     const size_t off = i * stride;
     (*out)[start_idx + i] = Color(
         data[off],
         data[off + 1],
         data[off + 2],
         has_white ? data[off + 3] : static_cast<uint8_t>(0));
+  }
+}
+
+// [A] Repeating palette/flag tiler with wrap-around and signed phase offset
+void LightChannel::FillPattern(const LightPixel *pattern, size_t pattern_len,
+                               size_t repeat, ptrdiff_t phase, bool blend_over) {
+  auto *out = Output();
+  const size_t n = ActiveCount(out);
+  if (out == nullptr || n == 0 || pattern == nullptr || pattern_len == 0 || repeat == 0) {
+    return;
+  }
+  if (pattern_len > std::numeric_limits<size_t>::max() / repeat) {
+    return;
+  }
+
+  const size_t period = pattern_len * repeat;
+  if (period == 0 || period > static_cast<size_t>(std::numeric_limits<ptrdiff_t>::max())) {
+    return;
+  }
+
+  const size_t start_pos = normalize_signed_phase(phase, period);
+
+  pattern_buf_.resize(pattern_len);
+  for (size_t i = 0; i < pattern_len; ++i) {
+    pattern_buf_[i] = Color(pattern[i].r, pattern[i].g, pattern[i].b, pattern[i].w);
+  }
+
+  for (size_t i = 0; i < n; ++i) {
+    const size_t p_idx = ((start_pos + (i % period)) % period) / repeat;
+    const Color &src = pattern_buf_[p_idx];
+    if (!blend_over) {
+      (*out)[i] = src;
+    } else {
+      const Color dst = (*out)[i].get();
+      (*out)[i] = Color(std::max(dst.r, src.r),
+                        std::max(dst.g, src.g),
+                        std::max(dst.b, src.b),
+                        std::max(dst.w, src.w));
+    }
+  }
+}
+
+// [B] Copy or mirror a span of LEDs onto another position
+void LightChannel::CopySpan(size_t src_start, size_t dst_start, size_t len, bool mirror) {
+  auto *out = Output();
+  const size_t n = ActiveCount(out);
+  if (out == nullptr || n == 0 || len == 0 || src_start >= n || dst_start >= n) {
+    return;
+  }
+
+  const size_t count = std::min({len, n - src_start, n - dst_start});
+  copy_buf_.resize(count);
+  for (size_t i = 0; i < count; ++i) {
+    copy_buf_[i] = (*out)[src_start + i].get();
+  }
+  for (size_t i = 0; i < count; ++i) {
+    const size_t src_i = mirror ? (count - 1 - i) : i;
+    (*out)[dst_start + i] = copy_buf_[src_i];
+  }
+}
+
+// [C] Composite a raw RGB/RGBW buffer with blend modes
+void LightChannel::OverlayBuffer(const uint8_t *data, size_t byte_len, size_t start_idx,
+                                 bool has_white, BlendMode mode) {
+  auto *out = Output();
+  const size_t count = ActiveCount(out);
+  if (out == nullptr || count == 0 || data == nullptr || start_idx >= count) {
+    return;
+  }
+
+  const size_t stride = has_white ? 4 : 3;
+  const size_t pixels = std::min(byte_len / stride, count - start_idx);
+
+  for (size_t i = 0; i < pixels; ++i) {
+    const size_t off = i * stride;
+    const uint8_t sr = data[off];
+    const uint8_t sg = data[off + 1];
+    const uint8_t sb = data[off + 2];
+    const uint8_t sw = has_white ? data[off + 3] : static_cast<uint8_t>(0);
+
+    if (mode == BlendMode::REPLACE) {
+      (*out)[start_idx + i] = Color(sr, sg, sb, sw);
+    } else if (mode == BlendMode::ADD) {
+      const Color d = (*out)[start_idx + i].get();
+      (*out)[start_idx + i] = Color(add_sat_u8(d.r, sr),
+                                    add_sat_u8(d.g, sg),
+                                    add_sat_u8(d.b, sb),
+                                    add_sat_u8(d.w, sw));
+    } else {  // BlendMode::MAX_LIGHTEN
+      const Color d = (*out)[start_idx + i].get();
+      (*out)[start_idx + i] = Color(std::max(d.r, sr),
+                                    std::max(d.g, sg),
+                                    std::max(d.b, sb),
+                                    std::max(d.w, sw));
+    }
+  }
+}
+
+// [D] Procedural sine/triangle wave across LEDs between two colors
+void LightChannel::FillWave(LightPixel c1, LightPixel c2, float cycles, float phase,
+                              bool triangle) {
+  auto *out = Output();
+  const size_t n = ActiveCount(out);
+  if (out == nullptr || n == 0) {
+    return;
+  }
+
+  const float denom = (n > 1) ? static_cast<float>(n - 1) : 1.0f;
+  for (size_t i = 0; i < n; ++i) {
+    const float pos = (n > 1) ? (static_cast<float>(i) / denom) : 0.0f;
+    const float u = pos * cycles + phase;
+    float t = 0.0f;
+
+    if (triangle) {
+      const float frac = u - std::floor(u);
+      t = (frac < 0.5f) ? (frac * 2.0f) : ((1.0f - frac) * 2.0f);
+    } else {
+      t = 0.5f * (1.0f + std::sin(u * kTwoPi));
+    }
+
+    (*out)[i] = Color(lerp_u8(c1.r, c2.r, t),
+                      lerp_u8(c1.g, c2.g, t),
+                      lerp_u8(c1.b, c2.b, t),
+                      lerp_u8(c1.w, c2.w, t));
+  }
+}
+
+void LightChannel::StampPattern(ptrdiff_t start_pixel,
+                                const LightPixel *pattern,
+                                size_t pattern_len,
+                                size_t repeat) {
+  if (pattern == nullptr || pattern_len == 0 || repeat == 0) {
+    return;
+  }
+
+  const ptrdiff_t span = static_cast<ptrdiff_t>(pattern_len * repeat);
+  const ptrdiff_t total = static_cast<ptrdiff_t>(this->NumberOfLeds());
+  const ptrdiff_t begin_idx = std::max<ptrdiff_t>(0, start_pixel);
+  const ptrdiff_t end_idx = std::min<ptrdiff_t>(total, start_pixel + span);
+
+  for (ptrdiff_t idx = begin_idx; idx < end_idx; ++idx) {
+    const size_t local = static_cast<size_t>(idx - start_pixel);
+    const size_t color_idx = (local / repeat) % pattern_len;
+    this->SetLed(idx, pattern[color_idx]);
   }
 }
 
@@ -260,8 +430,8 @@ void LightControllerComponent::AddLight(const std::string &name,
       traits.get_supported_color_modes(), light::ColorCapability::WHITE);
   ESP_LOGI("light_ctrl", "AddLight '%s': addr=%p size=%zu has_white=%d",
          name.c_str(), addressable_output, count, has_white);
-  LightChannel ch(name, count, has_white);
-  ch.SetState(output);
+  auto ch = std::make_unique<LightChannel>(name, count, has_white);
+  ch->SetState(output);
   this->lights.push_back(std::move(ch));
 }
 
@@ -274,13 +444,13 @@ uint8_t *LightControllerComponent::BuildVramSnapshot(size_t *out_len) {
   size_t total_size = 1;
   size_t valid_strips = 0;
 
-  for (const auto &ch : this->lights) {
-    if (!ch.Valid() || valid_strips >= 255) {
+  for (const auto &ch_ptr : this->lights) {
+    if (!ch_ptr || !ch_ptr->Valid() || valid_strips >= 255) {
       continue;
     }
-    const size_t nlen = std::min<size_t>(ch.Name().size(), 255);
-    const size_t count = std::min<size_t>(ch.NumberOfLeds(), 65535);
-    const size_t bpp = ch.HasWhite() ? 4 : 3;
+    const size_t nlen = std::min<size_t>(ch_ptr->Name().size(), 255);
+    const size_t count = std::min<size_t>(ch_ptr->NumberOfLeds(), 65535);
+    const size_t bpp = ch_ptr->HasWhite() ? 4 : 3;
     total_size += 1 + nlen + 2 + 1 + (count * bpp);
     valid_strips++;
   }
@@ -294,15 +464,15 @@ uint8_t *LightControllerComponent::BuildVramSnapshot(size_t *out_len) {
   g_snapshot_buf[pos++] = static_cast<uint8_t>(valid_strips);
 
   size_t emitted = 0;
-  for (const auto &ch : this->lights) {
-    if (!ch.Valid() || emitted >= 255) {
+  for (const auto &ch_ptr : this->lights) {
+    if (!ch_ptr || !ch_ptr->Valid() || emitted >= 255) {
       continue;
     }
-    auto *out = static_cast<light::AddressableLight *>(ch.GetState()->get_output());
-    const size_t avail = std::min<size_t>(ch.NumberOfLeds(), static_cast<size_t>(out->size()));
+    auto *out = static_cast<light::AddressableLight *>(ch_ptr->GetState()->get_output());
+    const size_t avail = std::min<size_t>(ch_ptr->NumberOfLeds(), static_cast<size_t>(out->size()));
     const uint16_t count = static_cast<uint16_t>(std::min<size_t>(avail, 65535));
 
-    const auto &ch_name = ch.Name();
+    const auto &ch_name = ch_ptr->Name();
     const uint8_t nlen = static_cast<uint8_t>(std::min<size_t>(ch_name.size(), 255));
     g_snapshot_buf[pos++] = nlen;
     std::memcpy(g_snapshot_buf.data() + pos, ch_name.data(), nlen);
@@ -311,7 +481,7 @@ uint8_t *LightControllerComponent::BuildVramSnapshot(size_t *out_len) {
     g_snapshot_buf[pos++] = static_cast<uint8_t>(count & 0xFF);
     g_snapshot_buf[pos++] = static_cast<uint8_t>((count >> 8) & 0xFF);
 
-    const bool has_w = ch.HasWhite();
+    const bool has_w = ch_ptr->HasWhite();
     g_snapshot_buf[pos++] = has_w ? 0x01 : 0x00;
 
     for (size_t i = 0; i < count; ++i) {
@@ -339,17 +509,17 @@ bool LightControllerComponent::WriteVramBytes(const std::string &strip_id, size_
 
   LightChannel *target = nullptr;
   if (strip_id.empty()) {
-    target = &this->lights[0];
+    target = this->lights[0].get();
   } else {
     char *endptr = nullptr;
     long idx = std::strtol(strip_id.c_str(), &endptr, 10);
     if (endptr != strip_id.c_str() && *endptr == '\0' && idx >= 1 &&
         static_cast<size_t>(idx) <= this->lights.size()) {
-      target = &this->lights[static_cast<size_t>(idx) - 1];
+      target = this->lights[static_cast<size_t>(idx) - 1].get();
     } else {
-      for (auto &ch : this->lights) {
-        if (ch.Name() == strip_id) {
-          target = &ch;
+      for (auto &ch_ptr : this->lights) {
+        if (ch_ptr && ch_ptr->Name() == strip_id) {
+          target = ch_ptr.get();
           break;
         }
       }
@@ -391,29 +561,31 @@ bool LightControllerComponent::WriteVramBytes(const std::string &strip_id, size_
 
 void LightControllerComponent::FinishedAdding() {
   ESP_LOGI("light_ctrl", "FinishedAdding Called");
-  for (auto &ch : this->lights) {
-    if (ch.NumberOfLeds() == 0 && ch.GetState() != nullptr) {
+  for (auto &ch_ptr : this->lights) {
+    if (ch_ptr && ch_ptr->NumberOfLeds() == 0 && ch_ptr->GetState() != nullptr) {
       auto *addr =
-          static_cast<light::AddressableLight *>(ch.GetState()->get_output());
+          static_cast<light::AddressableLight *>(ch_ptr->GetState()->get_output());
       if (addr != nullptr && addr->size() > 0) {
-        ch.SetNumLeds(static_cast<size_t>(addr->size()));
+        ch_ptr->SetNumLeds(static_cast<size_t>(addr->size()));
       }
     }
   }
 }
 
 LightChannel *LightControllerComponent::GetChannel(const std::string &name) {
-  for (auto &ch : this->lights) {
-    if (ch.Name() == name) {
-      return &ch;
+  for (auto &ch_ptr : this->lights) {
+    if (ch_ptr && ch_ptr->Name() == name) {
+      return ch_ptr.get();
     }
   }
   return nullptr;
 }
 
 void LightControllerComponent::RenderAll() {
-  for (auto &ch : this->lights) {
-    ch.Render();
+  for (auto &ch_ptr : this->lights) {
+    if (ch_ptr) {
+      ch_ptr->Render();
+    }
   }
 }
 

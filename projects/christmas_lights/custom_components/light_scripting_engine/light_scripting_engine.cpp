@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <vector>
 #include <esp_heap_caps.h>
 #include <esp_timer.h>
 #include <sys/time.h>
@@ -42,6 +43,57 @@ light_controller::LightChannel *resolve_channel(lua_State *L,
     return nullptr;
   }
   return ctrl->GetChannel(name);
+}
+
+uint8_t clamp_u8_from_lua(lua_State *L, int idx, uint8_t fallback = 0) {
+  if (lua_isnoneornil(L, idx)) {
+    return fallback;
+  }
+  lua_Integer v = luaL_checkinteger(L, idx);
+  if (v <= 0) return 0;
+  if (v >= 255) return 255;
+  return static_cast<uint8_t>(v);
+}
+
+light_controller::LightPixel parse_pixel_table(lua_State *L, int table_idx) {
+  luaL_checktype(L, table_idx, LUA_TTABLE);
+  lua_rawgeti(L, table_idx, 1);
+  uint8_t r = clamp_u8_from_lua(L, -1, 0);
+  lua_pop(L, 1);
+
+  lua_rawgeti(L, table_idx, 2);
+  uint8_t g = clamp_u8_from_lua(L, -1, 0);
+  lua_pop(L, 1);
+
+  lua_rawgeti(L, table_idx, 3);
+  uint8_t b = clamp_u8_from_lua(L, -1, 0);
+  lua_pop(L, 1);
+
+  lua_rawgeti(L, table_idx, 4);
+  uint8_t w = clamp_u8_from_lua(L, -1, 0);
+  lua_pop(L, 1);
+
+  return light_controller::LightPixel{r, g, b, w};
+}
+
+light_controller::BlendMode parse_blend_mode(lua_State *L, int idx) {
+  if (lua_isnoneornil(L, idx)) {
+    return light_controller::BlendMode::REPLACE;
+  }
+  if (lua_isinteger(L, idx)) {
+    lua_Integer m = lua_tointeger(L, idx);
+    if (m == 1) return light_controller::BlendMode::ADD;
+    if (m == 2) return light_controller::BlendMode::MAX_LIGHTEN;
+    return light_controller::BlendMode::REPLACE;
+  }
+  const char *s = luaL_optstring(L, idx, "replace");
+  if (std::strcmp(s, "add") == 0) {
+    return light_controller::BlendMode::ADD;
+  }
+  if (std::strcmp(s, "max") == 0 || std::strcmp(s, "max_lighten") == 0) {
+    return light_controller::BlendMode::MAX_LIGHTEN;
+  }
+  return light_controller::BlendMode::REPLACE;
 }
 
 }  // namespace
@@ -245,7 +297,7 @@ void LightScriptingEngineComponent::register_light_controller_bindings() {
   auto *ctrl = this->light_controller_;
   lua_newtable(this->L_);
 
-  push_ctrl_method<+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
+  push_ctrl_method<(+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
     auto *ch = resolve_channel<&light_controller::LightChannel::SetLed>(L, c);
     if (ch != nullptr) {
       ch->SetLed(static_cast<ptrdiff_t>(luaL_checkinteger(L, 2)),
@@ -257,9 +309,9 @@ void LightScriptingEngineComponent::register_light_controller_bindings() {
                  });
     }
     return 0;
-  }>(this->L_, "set_led", ctrl);
+  })>(this->L_, "set_led", ctrl);
 
-  push_ctrl_method<+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
+  push_ctrl_method<(+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
     auto *ch = resolve_channel<&light_controller::LightChannel::GetLed>(L, c);
     light_controller::LightPixel px{0, 0, 0, 0};
     if (ch == nullptr || !ch->GetLed(static_cast<ptrdiff_t>(luaL_checkinteger(L, 2)), px)) {
@@ -270,9 +322,9 @@ void LightScriptingEngineComponent::register_light_controller_bindings() {
     lua_pushinteger(L, px.b);
     lua_pushinteger(L, px.w);
     return 4;
-  }>(this->L_, "get_led", ctrl);
+  })>(this->L_, "get_led", ctrl);
 
-  push_ctrl_method<+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
+  push_ctrl_method<(+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
     auto *ch = resolve_channel<&light_controller::LightChannel::FillLed>(L, c);
     if (ch != nullptr) {
       ch->FillLed(static_cast<ptrdiff_t>(luaL_checkinteger(L, 2)),
@@ -285,9 +337,9 @@ void LightScriptingEngineComponent::register_light_controller_bindings() {
                   });
     }
     return 0;
-  }>(this->L_, "fill_led", ctrl);
+  })>(this->L_, "fill_led", ctrl);
 
-  push_ctrl_method<+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
+  push_ctrl_method<(+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
     auto *ch = resolve_channel<&light_controller::LightChannel::FillHSV>(L, c);
     if (ch != nullptr) {
       ch->FillHSV(static_cast<ptrdiff_t>(luaL_checkinteger(L, 2)),
@@ -298,9 +350,9 @@ void LightScriptingEngineComponent::register_light_controller_bindings() {
                   static_cast<uint8_t>(luaL_optinteger(L, 7, 255)));
     }
     return 0;
-  }>(this->L_, "fill_hsv", ctrl);
+  })>(this->L_, "fill_hsv", ctrl);
 
-  push_ctrl_method<+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
+  push_ctrl_method<(+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
     auto *ch = resolve_channel<&light_controller::LightChannel::FadeLed>(L, c);
     if (ch != nullptr) {
       ch->FadeLed(static_cast<ptrdiff_t>(luaL_checkinteger(L, 2)),
@@ -308,43 +360,140 @@ void LightScriptingEngineComponent::register_light_controller_bindings() {
                   static_cast<uint8_t>(luaL_checkinteger(L, 4)));
     }
     return 0;
-  }>(this->L_, "fade_led", ctrl);
+  })>(this->L_, "fade_led", ctrl);
 
-  push_ctrl_method<+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
+  push_ctrl_method<(+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
     auto *ch = resolve_channel<&light_controller::LightChannel::ShiftLed>(L, c);
     if (ch != nullptr) {
       ch->ShiftLed(static_cast<ptrdiff_t>(luaL_checkinteger(L, 2)), lua_toboolean(L, 3) != 0);
     }
     return 0;
-  }>(this->L_, "shift_led", ctrl);
+  })>(this->L_, "shift_led", ctrl);
 
-  push_ctrl_method<+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
+  push_ctrl_method<(+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
     auto *ch = resolve_channel<&light_controller::LightChannel::ClearLeds>(L, c);
     if (ch != nullptr) {
       ch->ClearLeds();
     }
     return 0;
-  }>(this->L_, "clear_leds", ctrl);
+  })>(this->L_, "clear_leds", ctrl);
 
-  push_ctrl_method<+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
+  // [A] light_ctrl.fill_pattern(ch_name, colors_array, repeat, phase, blend_over)
+  push_ctrl_method<(+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
+    auto *ch = resolve_channel<&light_controller::LightChannel::FillPattern>(L, c);
+    luaL_checktype(L, 2, LUA_TTABLE);
+    const size_t repeat = static_cast<size_t>(std::max<lua_Integer>(1, luaL_optinteger(L, 3, 1)));
+    const ptrdiff_t phase = static_cast<ptrdiff_t>(luaL_optinteger(L, 4, 0));
+    const bool blend_over = lua_toboolean(L, 5) != 0;
+
+    if (ch != nullptr) {
+      const size_t len = static_cast<size_t>(luaL_len(L, 2));
+      if (len > 0) {
+        std::vector<light_controller::LightPixel> pattern;
+        pattern.reserve(len);
+        for (size_t i = 1; i <= len; ++i) {
+          lua_rawgeti(L, 2, static_cast<lua_Integer>(i));
+          if (lua_istable(L, -1)) {
+            pattern.push_back(parse_pixel_table(L, lua_gettop(L)));
+          }
+          lua_pop(L, 1);
+        }
+        if (!pattern.empty()) {
+          ch->FillPattern(pattern.data(), pattern.size(), repeat, phase, blend_over);
+        }
+      }
+    }
+    return 0;
+  })>(this->L_, "fill_pattern", ctrl);
+
+  // [B] light_ctrl.copy_span(ch_name, src_start, dst_start, len, mirror)
+  push_ctrl_method<(+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
+    auto *ch = resolve_channel<&light_controller::LightChannel::CopySpan>(L, c);
+    const size_t src_start = static_cast<size_t>(std::max<lua_Integer>(0, luaL_checkinteger(L, 2)));
+    const size_t dst_start = static_cast<size_t>(std::max<lua_Integer>(0, luaL_checkinteger(L, 3)));
+    const size_t len = static_cast<size_t>(std::max<lua_Integer>(0, luaL_checkinteger(L, 4)));
+    const bool mirror = lua_toboolean(L, 5) != 0;
+    if (ch != nullptr) {
+      ch->CopySpan(src_start, dst_start, len, mirror);
+    }
+    return 0;
+  })>(this->L_, "copy_span", ctrl);
+
+  // [C] light_ctrl.overlay_buffer(ch_name, data_str, start_idx, has_white, mode)
+  push_ctrl_method<(+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
+    auto *ch = resolve_channel<&light_controller::LightChannel::OverlayBuffer>(L, c);
+    size_t byte_len = 0;
+    const char *raw = luaL_checklstring(L, 2, &byte_len);
+    const size_t start_idx = static_cast<size_t>(std::max<lua_Integer>(0, luaL_optinteger(L, 3, 0)));
+    const bool has_white = lua_toboolean(L, 4) != 0;
+    const auto mode = parse_blend_mode(L, 5);
+    if (ch != nullptr && raw != nullptr && byte_len > 0) {
+      ch->OverlayBuffer(reinterpret_cast<const uint8_t *>(raw), byte_len, start_idx, has_white,
+                        mode);
+    }
+    return 0;
+  })>(this->L_, "overlay_buffer", ctrl);
+
+  // [D] light_ctrl.fill_wave(ch_name, c1_table, c2_table, cycles, phase, triangle)
+  push_ctrl_method<(+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
+    auto *ch = resolve_channel<&light_controller::LightChannel::FillWave>(L, c);
+    const auto c1 = parse_pixel_table(L, 2);
+    const auto c2 = parse_pixel_table(L, 3);
+    const float cycles = static_cast<float>(luaL_optnumber(L, 4, 1.0));
+    const float phase = static_cast<float>(luaL_optnumber(L, 5, 0.0));
+    const bool triangle = lua_toboolean(L, 6) != 0;
+    if (ch != nullptr) {
+      ch->FillWave(c1, c2, cycles, phase, triangle);
+    }
+    return 0;
+  })>(this->L_, "fill_wave", ctrl);
+
+  push_ctrl_method<(+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
     auto *ch = resolve_channel<&light_controller::LightChannel::NumberOfLeds>(L, c);
     lua_pushinteger(L, ch != nullptr ? static_cast<lua_Integer>(ch->NumberOfLeds()) : 0);
     return 1;
-  }>(this->L_, "num_leds", ctrl);
+  })>(this->L_, "num_leds", ctrl);
 
-  push_ctrl_method<+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
+  push_ctrl_method<(+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
     auto *ch = resolve_channel<&light_controller::LightChannel::HasWhite>(L, c);
     lua_pushboolean(L, ch != nullptr && ch->HasWhite());
     return 1;
-  }>(this->L_, "has_white", ctrl);
+  })>(this->L_, "has_white", ctrl);
 
-  push_ctrl_method<+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
+  push_ctrl_method<(+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
     auto *ch = resolve_channel<&light_controller::LightChannel::Valid>(L, c);
     lua_pushboolean(L, ch != nullptr && ch->Valid());
     return 1;
-  }>(this->L_, "valid", ctrl);
+  })>(this->L_, "valid", ctrl);
 
-  push_ctrl_method<+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
+  // [A2] light_ctrl.stamp_pattern(ch_name, start_pixel, colors_array, repeat)
+  push_ctrl_method<(+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
+    auto *ch = resolve_channel<&light_controller::LightChannel::StampPattern>(L, c);
+    const ptrdiff_t start_pixel = static_cast<ptrdiff_t>(luaL_checkinteger(L, 2));
+    luaL_checktype(L, 3, LUA_TTABLE);
+    const size_t repeat = static_cast<size_t>(std::max<lua_Integer>(1, luaL_optinteger(L, 4, 1)));
+
+    if (ch != nullptr) {
+      const size_t len = static_cast<size_t>(luaL_len(L, 3));
+      if (len > 0) {
+        std::vector<light_controller::LightPixel> pattern;
+        pattern.reserve(len);
+        for (size_t i = 1; i <= len; ++i) {
+          lua_rawgeti(L, 3, static_cast<lua_Integer>(i));
+          if (lua_istable(L, -1)) {
+            pattern.push_back(parse_pixel_table(L, lua_gettop(L)));
+          }
+          lua_pop(L, 1);
+        }
+        if (!pattern.empty()) {
+          ch->StampPattern(start_pixel, pattern.data(), pattern.size(), repeat);
+        }
+      }
+    }
+    return 0;
+  })>(this->L_, "stamp_pattern", ctrl);
+  
+  push_ctrl_method<(+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
     if (c == nullptr) {
       return 0;
     }
@@ -357,7 +506,7 @@ void LightScriptingEngineComponent::register_light_controller_bindings() {
       c->RenderAll();
     }
     return 0;
-  }>(this->L_, "render", ctrl);
+  })>(this->L_, "render", ctrl);
 
   lua_setglobal(this->L_, "light_ctrl");
 }
