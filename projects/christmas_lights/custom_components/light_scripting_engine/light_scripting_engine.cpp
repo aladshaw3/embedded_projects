@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <esp_heap_caps.h>
 #include <esp_timer.h>
 #include <sys/time.h>
 
@@ -49,23 +50,38 @@ LightScriptingEngineComponent::LightScriptingEngineComponent() {
   constexpr uint32_t caps = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
 
   this->ActiveScript = static_cast<char *>(heap_caps_malloc(kMaxScriptSize + 1, caps));
-  this->PendingScript = static_cast<char *>(heap_caps_malloc(kMaxScriptSize + 1, caps));
-  this->log_buffer_ = static_cast<char *>(heap_caps_malloc(kMaxLogLines * kMaxLogLineLen, caps));
-  this->lua_arena_ = static_cast<uint8_t *>(heap_caps_malloc(kLuaArenaSize, caps));
-
-  if (this->ActiveScript != nullptr) {
+  if (this->ActiveScript == nullptr) {
+    ESP_LOGE(TAG, "Failed to allocate ActiveScript (%u bytes) in PSRAM (free=%zu, largest=%zu)",
+             static_cast<unsigned>(kMaxScriptSize + 1), heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
+             heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM));
+  } else {
     this->ActiveScript[0] = '\0';
   }
-  if (this->PendingScript != nullptr) {
+
+  this->PendingScript = static_cast<char *>(heap_caps_malloc(kMaxScriptSize + 1, caps));
+  if (this->PendingScript == nullptr) {
+    ESP_LOGE(TAG, "Failed to allocate PendingScript (%u bytes) in PSRAM (free=%zu, largest=%zu)",
+             static_cast<unsigned>(kMaxScriptSize + 1), heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
+             heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM));
+  } else {
     this->PendingScript[0] = '\0';
   }
-  if (this->log_buffer_ != nullptr) {
+
+  this->log_buffer_ = static_cast<char *>(heap_caps_malloc(kMaxLogLines * kMaxLogLineLen, caps));
+  if (this->log_buffer_ == nullptr) {
+    ESP_LOGE(TAG, "Failed to allocate log_buffer_ (%u bytes) in PSRAM (free=%zu, largest=%zu)",
+             static_cast<unsigned>(kMaxLogLines * kMaxLogLineLen),
+             heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
+             heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM));
+  } else {
     std::memset(this->log_buffer_, 0, kMaxLogLines * kMaxLogLineLen);
   }
 
-  if (this->ActiveScript == nullptr || this->PendingScript == nullptr ||
-      this->log_buffer_ == nullptr || this->lua_arena_ == nullptr) {
-    ESP_LOGE(TAG, "Failed to allocate PSRAM buffers in constructor");
+  this->lua_arena_ = static_cast<uint8_t *>(heap_caps_malloc(kLuaArenaSize, caps));
+  if (this->lua_arena_ == nullptr) {
+    ESP_LOGE(TAG, "Failed to allocate lua_arena_ (%u bytes) in PSRAM (free=%zu, largest=%zu)",
+             static_cast<unsigned>(kLuaArenaSize), heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
+             heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM));
   }
 }
 
@@ -96,6 +112,8 @@ void *LightScriptingEngineComponent::arena_alloc(size_t size) {
   }
   size_t aligned = (size + 7U) & ~7U;
   if (this->arena_offset_ + aligned > kLuaArenaSize) {
+    ESP_LOGE(TAG, "Lua PSRAM arena exhausted: req=%zu used=%zu cap=%u",
+             aligned, this->arena_offset_, static_cast<unsigned>(kLuaArenaSize));
     return nullptr;
   }
   void *ptr = this->lua_arena_ + this->arena_offset_;
@@ -215,7 +233,12 @@ int LightScriptingEngineComponent::l_esp_epoch_us(lua_State *L) {
 }
 
 void LightScriptingEngineComponent::register_light_controller_bindings() {
-  if (this->L_ == nullptr || this->light_controller_ == nullptr) {
+  if (this->L_ == nullptr) {
+    ESP_LOGE(TAG, "register_light_controller_bindings skipped: Lua VM is null");
+    return;
+  }
+  if (this->light_controller_ == nullptr) {
+    ESP_LOGW(TAG, "register_light_controller_bindings skipped: light_controller_ is null");
     return;
   }
 
@@ -321,26 +344,27 @@ void LightScriptingEngineComponent::register_light_controller_bindings() {
     return 1;
   }>(this->L_, "valid", ctrl);
 
-push_ctrl_method<+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
-  if (c == nullptr) {
-    return 0;
-  }
-  if (lua_isstring(L, 1)) {
-    auto *ch = c->GetChannel(lua_tostring(L, 1));
-    if (ch != nullptr) {
-      ch->Render();
+  push_ctrl_method<+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
+    if (c == nullptr) {
+      return 0;
     }
-  } else {
-    c->RenderAll();
-  }
-  return 0;
-}>(this->L_, "render", ctrl);
+    if (lua_isstring(L, 1)) {
+      auto *ch = c->GetChannel(lua_tostring(L, 1));
+      if (ch != nullptr) {
+        ch->Render();
+      }
+    } else {
+      c->RenderAll();
+    }
+    return 0;
+  }>(this->L_, "render", ctrl);
 
   lua_setglobal(this->L_, "light_ctrl");
 }
 
 void LightScriptingEngineComponent::register_bindings() {
   if (this->L_ == nullptr) {
+    ESP_LOGE(TAG, "register_bindings skipped: Lua VM is null");
     return;
   }
   lua_pushlightuserdata(this->L_, this);
@@ -369,41 +393,66 @@ void LightScriptingEngineComponent::StopVM() {
 void LightScriptingEngineComponent::QueueScript(const std::string &script) {
   if (this->PendingScript == nullptr) {
     ESP_LOGE(TAG, "PendingScript buffer not allocated");
+    this->append_log("ERR", "PendingScript buffer not allocated");
     return;
   }
   size_t copy_len = std::min(script.size(), kMaxScriptSize);
   if (script.size() > kMaxScriptSize) {
     ESP_LOGW(TAG, "Script truncated from %u to %u bytes", static_cast<unsigned>(script.size()),
              static_cast<unsigned>(kMaxScriptSize));
+    this->append_log("WARN", "Script truncated to kMaxScriptSize");
   }
   std::memcpy(this->PendingScript, script.data(), copy_len);
   this->PendingScript[copy_len] = '\0';
   this->pending_script_len_ = copy_len;
   this->has_pending_ = true;
+
+  ESP_LOGI(TAG, "QueueScript(string) len=%zu copy_len=%zu has_pending=1", script.size(), copy_len);
+  this->append_log("INFO", ("Queued script (" + std::to_string(copy_len) + " bytes)").c_str());
 }
 
 void LightScriptingEngineComponent::QueueScript(char *psram_ptr, size_t len) {
-  if (psram_ptr == nullptr || len == 0 || this->PendingScript == nullptr) {
+  if (this->PendingScript == nullptr) {
+    ESP_LOGE(TAG, "PendingScript buffer not allocated");
+    this->append_log("ERR", "PendingScript buffer not allocated");
     return;
   }
+  if (psram_ptr == nullptr || len == 0) {
+    ESP_LOGW(TAG, "QueueScript(psram) ignored: ptr=%p len=%zu", psram_ptr, len);
+    this->append_log("WARN", "QueueScript(psram) ignored due to null ptr or 0 length");
+    return;
+  }
+
   size_t copy_len = std::min(len, kMaxScriptSize);
+  if (len > kMaxScriptSize) {
+    ESP_LOGW(TAG, "Script truncated from %u to %u bytes", static_cast<unsigned>(len),
+             static_cast<unsigned>(kMaxScriptSize));
+    this->append_log("WARN", "Script truncated to kMaxScriptSize");
+  }
   std::memcpy(this->PendingScript, psram_ptr, copy_len);
   this->PendingScript[copy_len] = '\0';
   this->pending_script_len_ = copy_len;
   this->has_pending_ = true;
+
+  ESP_LOGI(TAG, "QueueScript(psram) len=%zu copy_len=%zu has_pending=1", len, copy_len);
+  this->append_log("INFO", ("Queued script (" + std::to_string(copy_len) + " bytes)").c_str());
 }
 
 void LightScriptingEngineComponent::ExecuteCode(const char *code, size_t len) {
   this->StopVM();
+  ESP_LOGI(TAG, "ExecuteCode start code=%p len=%zu arena_used=%zu/%u",
+           code, len, this->arena_offset_, static_cast<unsigned>(kLuaArenaSize));
 
   if (this->lua_arena_ == nullptr) {
     ESP_LOGE(TAG, "Lua PSRAM arena is not allocated");
+    this->append_log("ERR", "Lua PSRAM arena is not allocated");
     return;
   }
 
   this->L_ = lua_newstate(psram_lua_alloc, this, luaL_makeseed(nullptr));
   if (this->L_ == nullptr) {
     ESP_LOGE(TAG, "Failed to initialize Lua VM");
+    this->append_log("ERR", "Failed to initialize Lua VM");
     return;
   }
 
@@ -411,37 +460,55 @@ void LightScriptingEngineComponent::ExecuteCode(const char *code, size_t len) {
                         LUA_GLIBK | LUA_COLIBK | LUA_TABLIBK | LUA_STRLIBK | LUA_UTF8LIBK | LUA_MATHLIBK, 0);
   this->register_bindings();
 
-  if (code != nullptr && len > 0) {
-    size_t exec_len = std::min(len, kMaxScriptSize);
-    if (this->ActiveScript != nullptr) {
-      std::memcpy(this->ActiveScript, code, exec_len);
-      this->ActiveScript[exec_len] = '\0';
-      this->active_script_len_ = exec_len;
-    }
-
-    if (this->max_instructions_ > 0) {
-      lua_sethook(this->L_, watchdog_hook, LUA_MASKCOUNT, this->max_instructions_);
-    }
-
-    if (luaL_loadbuffer(this->L_, this->ActiveScript, this->active_script_len_, "lua_script") != LUA_OK ||
-        lua_pcall(this->L_, 0, LUA_MULTRET, 0) != LUA_OK) {
-      const char *err = lua_tostring(this->L_, -1);
-      ESP_LOGE(TAG, "Lua load/init error: %s", err ? err : "unknown error");
-      this->append_log("ERR", err ? err : "unknown error");
-      lua_pop(this->L_, 1);
-      lua_sethook(this->L_, nullptr, 0, 0);
-      return;
-    }
-
-    lua_sethook(this->L_, nullptr, 0, 0);
-
-    lua_getglobal(this->L_, "on_loop");
-    if (lua_isfunction(this->L_, -1)) {
-      this->has_on_loop_ = true;
-      ESP_LOGI(TAG, "Registered periodic Lua on_loop() callback");
-    }
-    lua_pop(this->L_, 1);
+  if (code == nullptr || len == 0) {
+    ESP_LOGW(TAG, "ExecuteCode called with empty code (code=%p, len=%zu)", code, len);
+    this->append_log("WARN", "ExecuteCode called with empty script");
+    return;
   }
+
+  size_t exec_len = std::min(len, kMaxScriptSize);
+  if (len > kMaxScriptSize) {
+    ESP_LOGW(TAG, "ExecuteCode input truncated from %zu to %u bytes",
+             len, static_cast<unsigned>(kMaxScriptSize));
+    this->append_log("WARN", "ExecuteCode input truncated to kMaxScriptSize");
+  }
+
+  if (this->ActiveScript == nullptr) {
+    ESP_LOGE(TAG, "ExecuteCode failed: ActiveScript buffer is null");
+    this->append_log("ERR", "ActiveScript buffer is null");
+    return;
+  }
+
+  std::memcpy(this->ActiveScript, code, exec_len);
+  this->ActiveScript[exec_len] = '\0';
+  this->active_script_len_ = exec_len;
+
+  if (this->max_instructions_ > 0) {
+    lua_sethook(this->L_, watchdog_hook, LUA_MASKCOUNT, this->max_instructions_);
+  }
+
+  if (luaL_loadbuffer(this->L_, this->ActiveScript, this->active_script_len_, "lua_script") != LUA_OK ||
+      lua_pcall(this->L_, 0, LUA_MULTRET, 0) != LUA_OK) {
+    const char *err = lua_tostring(this->L_, -1);
+    ESP_LOGE(TAG, "Lua load/init error: %s", err ? err : "unknown error");
+    this->append_log("ERR", err ? err : "unknown error");
+    lua_pop(this->L_, 1);
+    lua_sethook(this->L_, nullptr, 0, 0);
+    return;
+  }
+
+  lua_sethook(this->L_, nullptr, 0, 0);
+
+  lua_getglobal(this->L_, "on_loop");
+  if (lua_isfunction(this->L_, -1)) {
+    this->has_on_loop_ = true;
+    ESP_LOGI(TAG, "Registered periodic Lua on_loop() callback");
+  }
+  lua_pop(this->L_, 1);
+
+  ESP_LOGI(TAG, "ExecuteCode chunk succeeded; has_on_loop=%d arena_used=%zu/%u",
+           this->has_on_loop_ ? 1 : 0, this->arena_offset_, static_cast<unsigned>(kLuaArenaSize));
+  this->append_log("INFO", this->has_on_loop_ ? "Script loaded (on_loop active)" : "Script loaded (no on_loop)");
 }
 
 void LightScriptingEngineComponent::call_on_loop() {
@@ -453,6 +520,8 @@ void LightScriptingEngineComponent::call_on_loop() {
   if (!lua_isfunction(this->L_, -1)) {
     lua_pop(this->L_, 1);
     this->has_on_loop_ = false;
+    ESP_LOGW(TAG, "on_loop is no longer a function; disabling periodic callback");
+    this->append_log("WARN", "on_loop missing; disabling callback");
     return;
   }
 
@@ -485,8 +554,10 @@ void LightScriptingEngineComponent::setup() {
 
 void LightScriptingEngineComponent::loop() {
   if (this->has_pending_) {
+    size_t len = this->pending_script_len_;
+    ESP_LOGI(TAG, "loop() executing pending script (%zu bytes)", len);
     this->has_pending_ = false;
-    this->ExecuteCode(this->PendingScript, this->pending_script_len_);
+    this->ExecuteCode(this->PendingScript, len);
     return;
   }
 

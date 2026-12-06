@@ -69,128 +69,25 @@ light:
               }
             }
             offset = (offset + 1) % cycle_len;
-#text_sensor:
-#  - platform: template
-#    name: "Lua Studio"
-#    icon: "mdi:code-braces"
-#    update_interval: 60s
-#    lambda: |-
-#      return {"http://" + App.get_name() + ".local/lua"};
+
+text_sensor:
+  - platform: template
+    id: studio_link_sensor
+    name: "Lua Studio"
+    icon: "mdi:code-braces"
+    update_interval: 60s
+    lambda: |-
+      return {"http://" + App.get_name() + ".local/lua"};
+
+web_server_base:
+  id: web_server_base_id
 
 web_server:
   port: 80
 
-#light_controller:
-#  id: light_ctrl
-#  lights:
-#    - name: main
-#      id: ws2815_strip
-  # on_loop:
-  #   - lambda: |-
-  #       using esphome::light_controller::LightChannel;
-  #       using esphome::light_controller::LightPixel;
-
-  #       static constexpr LightPixel kColors[5] = {
-  #           {91, 206, 250, 0},  // Light Blue
-  #           {245, 169, 184, 0}, // Pink
-  #           {255, 255, 255, 0}, // White
-  #           {245, 169, 184, 0}, // Pink
-  #           {91, 206, 250, 0},  // Light Blue
-  #       };
-  #       static constexpr size_t kNumColors = sizeof(kColors) / sizeof(kColors[0]);
-  #       static constexpr size_t kNumFlags = 5;
-  #       static constexpr ptrdiff_t kPixelsPerColor = 8;
-  #       static constexpr uint32_t kUpdateIntervalMs = 66;
-
-  #       static size_t total_leds = 0;
-  #       static ptrdiff_t cycle_len = 0;
-  #       static ptrdiff_t offset = 0;
-  #       static ptrdiff_t last_drawn_offset = -1;
-  #       static size_t last_drawn_leds = 0;
-  #       static ptrdiff_t last_offset = 0;
-  #       static bool has_last_offset = false;
-  #       static uint32_t last_update = 0;
-
-  #       const uint32_t now_ms = millis();
-  #       if (now_ms - last_update < kUpdateIntervalMs) {
-  #         return;
-  #       }
-  #       last_update = now_ms;
-
-  #       LightChannel *ch = id(light_ctrl)->GetChannel("main");
-  #       if (ch == nullptr || !ch->Valid()) {
-  #         return;
-  #       }
-
-  #       const size_t current_leds = ch->NumberOfLeds();
-  #       if (current_leds == 0) {
-  #         return;
-  #       }
-
-  #       if (current_leds != total_leds || cycle_len <= 0) {
-  #         total_leds = current_leds;
-  #         cycle_len = static_cast<ptrdiff_t>(total_leds / kNumFlags);
-  #         ESP_LOGI("light_ctrl", "Cycle Len: %d", static_cast<int>(cycle_len));
-  #         if (cycle_len <= 0) {
-  #           return;
-  #         }
-  #         offset = ((offset % cycle_len) + cycle_len) % cycle_len;
-  #         has_last_offset = false;
-  #       }
-
-  #       if (offset == last_drawn_offset && total_leds == last_drawn_leds) {
-  #         return;
-  #       }
-
-  #       const ptrdiff_t expected_offset =
-  #           has_last_offset ? ((last_offset + 1) % cycle_len) : offset;
-  #       const bool jumped = has_last_offset && (offset != expected_offset);
-
-  #       const int64_t t0_us = esp_timer_get_time();
-
-  #       ch->ClearLeds();
-
-  #       const ptrdiff_t n_leds = static_cast<ptrdiff_t>(total_leds);
-  #       auto fill_wrapped = [&](ptrdiff_t start, ptrdiff_t count, LightPixel color) {
-  #         if (n_leds <= 0 || count <= 0) {
-  #           return;
-  #         }
-  #         ptrdiff_t s = ((start % n_leds) + n_leds) % n_leds;
-  #         ptrdiff_t e = s + count - 1;
-  #         if (e < n_leds) {
-  #           ch->FillLed(s, e, color);
-  #         } else {
-  #           ch->FillLed(s, n_leds - 1, color);
-  #           ch->FillLed(0, e % n_leds, color);
-  #         }
-  #       };
-
-  #       for (size_t flag = 0; flag < kNumFlags; ++flag) {
-  #         const ptrdiff_t base = static_cast<ptrdiff_t>(flag) * cycle_len + offset;
-  #         for (size_t c = 0; c < kNumColors; ++c) {
-  #           const ptrdiff_t seg_start = base + static_cast<ptrdiff_t>(c) * kPixelsPerColor;
-  #           fill_wrapped(seg_start, kPixelsPerColor, kColors[c]);
-  #         }
-  #       }
-
-  #       ch->Render();
-
-  #       const float draw_ms = static_cast<float>(esp_timer_get_time() - t0_us) / 1000.0f;
-  #       const bool slow = draw_ms > 25.0f;
-
-  #       if (jumped || slow) {
-  #         ESP_LOGW("light_ctrl", "off=%d (exp=%d) draw=%.1fms%s%s",
-  #                  static_cast<int>(offset), static_cast<int>(expected_offset),
-  #                  draw_ms,
-  #                  jumped ? " [OFFSET_JUMP]" : "",
-  #                  slow ? " [SLOW_DRAW]" : "");
-  #       }
-
-  #       last_drawn_offset = offset;
-  #       last_drawn_leds = total_leds;
-  #       last_offset = offset;
-  #       has_last_offset = true;
-  #       offset = (offset + 1) % cycle_len;
+mqtt:
+  id: mqtt_client_id
+  broker: !secret mqtt_broker
 
 light_controller:
   id: light_ctrl
@@ -199,146 +96,136 @@ light_controller:
       id: ws2815_strip
 
 light_scripting_engine:
-  id: lua_engine
+  id: light_engine
   light_controller: light_ctrl
   max_instructions: 100000
-  script: |
-    local COLORS = {
-      { 91,  206, 250, 0 }, -- Light Blue
-      { 245, 169, 184, 0 }, -- Pink
-      { 255, 255, 255, 0 }, -- White
-      { 245, 169, 184, 0 }, -- Pink
-      { 91,  206, 250, 0 }, -- Light Blue
-    }
+  # script: |
+  #   local COLORS = {
+  #     { 91,  206, 250, 0 }, -- Light Blue
+  #     { 245, 169, 184, 0 }, -- Pink
+  #     { 255, 255, 255, 0 }, -- White
+  #     { 245, 169, 184, 0 }, -- Pink
+  #     { 91,  206, 250, 0 }, -- Light Blue
+  #   }
 
-    local NUM_COLORS = #COLORS
-    local NUM_FLAGS = 5
-    local PIXELS_PER_COLOR = 8
-    local UPDATE_INTERVAL_MS = 100
-    local SLOW_DRAW_MS = 40.0
+  #   local NUM_COLORS = #COLORS
+  #   local NUM_FLAGS = 5
+  #   local PIXELS_PER_COLOR = 8
+  #   local UPDATE_INTERVAL_MS = 100
+  #   local SLOW_DRAW_MS = 40.0
 
-    local total_leds = 0
-    local cycle_len = 0
-    local offset = 0
-    local last_drawn_offset = -1
-    local last_drawn_leds = 0
-    local last_offset = 0
-    local has_last_offset = false
-    local last_update_ms = 0
+  #   local total_leds = 0
+  #   local cycle_len = 0
+  #   local offset = 0
+  #   local last_drawn_offset = -1
+  #   local last_drawn_leds = 0
+  #   local last_offset = 0
+  #   local has_last_offset = false
+  #   local last_update_ms = 0
 
-    local function fill_wrapped(ch_name, n_leds, start_pos, count, px)
-      if n_leds <= 0 or count <= 0 then
-        return
-      end
+  #   local function fill_wrapped(ch_name, n_leds, start_pos, count, px)
+  #     if n_leds <= 0 or count <= 0 then
+  #       return
+  #     end
 
-      local len = math.min(count, n_leds)
-      local s = math.floor(((start_pos % n_leds) + n_leds) % n_leds)
-      local end_no_wrap = s + len - 1
+  #     local len = math.min(count, n_leds)
+  #     local s = math.floor(((start_pos % n_leds) + n_leds) % n_leds)
+  #     local end_no_wrap = s + len - 1
 
-      if end_no_wrap < n_leds then
-        light_ctrl.fill_led(ch_name, s, end_no_wrap, px[1], px[2], px[3], px[4])
-      else
-        light_ctrl.fill_led(ch_name, s, n_leds - 1, px[1], px[2], px[3], px[4])
-        local rem = len - (n_leds - s)
-        if rem > 0 then
-          light_ctrl.fill_led(ch_name, 0, rem - 1, px[1], px[2], px[3], px[4])
-        end
-      end
-    end
+  #     if end_no_wrap < n_leds then
+  #       light_ctrl.fill_led(ch_name, s, end_no_wrap, px[1], px[2], px[3], px[4])
+  #     else
+  #       light_ctrl.fill_led(ch_name, s, n_leds - 1, px[1], px[2], px[3], px[4])
+  #       local rem = len - (n_leds - s)
+  #       if rem > 0 then
+  #         light_ctrl.fill_led(ch_name, 0, rem - 1, px[1], px[2], px[3], px[4])
+  #       end
+  #     end
+  #   end
 
-    function on_loop(now_ms)
-      if (now_ms - last_update_ms) < UPDATE_INTERVAL_MS then
-        return
-      end
-      last_update_ms = now_ms
+  #   function on_loop(now_ms)
+  #     if (now_ms - last_update_ms) < UPDATE_INTERVAL_MS then
+  #       return
+  #     end
+  #     last_update_ms = now_ms
 
-      if not light_ctrl.valid("main") then
-        return
-      end
+  #     if not light_ctrl.valid("main") then
+  #       return
+  #     end
 
-      local current_leds = light_ctrl.num_leds("main")
-      if current_leds <= 0 then
-        return
-      end
+  #     local current_leds = light_ctrl.num_leds("main")
+  #     if current_leds <= 0 then
+  #       return
+  #     end
 
-      if current_leds ~= total_leds or cycle_len <= 0 then
-        total_leds = current_leds
-        cycle_len = math.floor(total_leds / NUM_FLAGS)
-        esphome_log("Cycle Len: " .. tostring(cycle_len))
-        if cycle_len <= 0 then
-          return
-        end
-        offset = math.floor(((offset % cycle_len) + cycle_len) % cycle_len)
-        has_last_offset = false
-      end
+  #     if current_leds ~= total_leds or cycle_len <= 0 then
+  #       total_leds = current_leds
+  #       cycle_len = math.floor(total_leds / NUM_FLAGS)
+  #       esphome_log("Cycle Len: " .. tostring(cycle_len))
+  #       if cycle_len <= 0 then
+  #         return
+  #       end
+  #       offset = math.floor(((offset % cycle_len) + cycle_len) % cycle_len)
+  #       has_last_offset = false
+  #     end
 
-      if offset == last_drawn_offset and total_leds == last_drawn_leds then
-        return
-      end
+  #     if offset == last_drawn_offset and total_leds == last_drawn_leds then
+  #       return
+  #     end
 
-      local expected_offset = has_last_offset and math.floor((last_offset + 1) % cycle_len) or offset
-      local jumped = has_last_offset and (offset ~= expected_offset)
+  #     local expected_offset = has_last_offset and math.floor((last_offset + 1) % cycle_len) or offset
+  #     local jumped = has_last_offset and (offset ~= expected_offset)
 
-      local t0_us = esp_time_us()
+  #     local t0_us = esp_time_us()
 
-      light_ctrl.clear_leds("main")
+  #     light_ctrl.clear_leds("main")
 
-      for flag = 0, NUM_FLAGS - 1 do
-        local base = flag * cycle_len + offset
-        for c = 1, NUM_COLORS do
-          local seg_start = base + (c - 1) * PIXELS_PER_COLOR
-          fill_wrapped("main", total_leds, seg_start, PIXELS_PER_COLOR, COLORS[c])
-        end
-      end
+  #     for flag = 0, NUM_FLAGS - 1 do
+  #       local base = flag * cycle_len + offset
+  #       for c = 1, NUM_COLORS do
+  #         local seg_start = base + (c - 1) * PIXELS_PER_COLOR
+  #         fill_wrapped("main", total_leds, seg_start, PIXELS_PER_COLOR, COLORS[c])
+  #       end
+  #     end
 
-      light_ctrl.render("main")
+  #     light_ctrl.render("main")
 
-      local draw_ms = (esp_time_us() - t0_us) / 1000.0
-      local slow = draw_ms > SLOW_DRAW_MS
+  #     local draw_ms = (esp_time_us() - t0_us) / 1000.0
+  #     local slow = draw_ms > SLOW_DRAW_MS
 
-      if jumped or slow then
-        esphome_log(string.format(
-          "off=%d (exp=%d) draw=%.1fms%s%s",
-          offset,
-          expected_offset,
-          draw_ms,
-          jumped and " [OFFSET_JUMP]" or "",
-          slow and " [SLOW_DRAW]" or ""
-        ))
-      end
+  #     if jumped or slow then
+  #       esphome_log(string.format(
+  #         "off=%d (exp=%d) draw=%.1fms%s%s",
+  #         offset,
+  #         expected_offset,
+  #         draw_ms,
+  #         jumped and " [OFFSET_JUMP]" or "",
+  #         slow and " [SLOW_DRAW]" or ""
+  #       ))
+  #     end
 
-      last_drawn_offset = offset
-      last_drawn_leds = total_leds
-      last_offset = offset
-      has_last_offset = true
-      offset = math.floor((offset + 1) % cycle_len)
-    end
-  
-#lua_web:
-#  lua_engine_id: my_lua
-#  max_script_size: 1MB
+  #     last_drawn_offset = offset
+  #     last_drawn_leds = total_leds
+  #     last_offset = offset
+  #     has_last_offset = true
+  #     offset = math.floor((offset + 1) % cycle_len)
+  #   end
 
-
-# Optional web uploader wired to the engine ID
-#lua_web:
-#  lua_engine_id: my_lua
-
-# Bonus: You can also trigger it from Home Assistant services via lambda!
-#api:
-#  services:
-#    - service: run_lua
-#      variables:
-#        code: string
-#      then:
-#        - lambda: |-
-#            id(my_lua).queue_script(code);
-
-#lua_web:
-#  lua_engine_id: my_lua
-#  max_script_size: 1MB   # Accepts values like 64KB, 1MB, or raw bytes (1048576)
-
-#lua_web:
-#  lua_engine_id: my_lua
-#  #sd_mount_path: "/sdcard"
-#  #default_script: "main.lua"
-#  max_script_size: 1MB
+light_show_manager:
+  id: manager
+  light_scripting_engine_id: light_engine
+  light_controller_id: light_ctrl
+  max_script_size: 104850
+  max_vram_snap_size: 100000
+  web_handler:
+    id: my_web_handler
+    web_server_id: web_server_base_id
+    studio_link_id: studio_link_sensor
+    script_select_id: active_lua_script
+  # mqtt_handler:
+  #   id: my_mqtt_handler
+  #   mqtt_id: mqtt_client_id
+  #   base_topic: "light_show/feather-ws2815"
+  # sdcard_storage:
+  #   id: my_storage
+  #   mount_path: "/sdcard"

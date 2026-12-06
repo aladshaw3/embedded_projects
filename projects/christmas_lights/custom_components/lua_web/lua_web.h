@@ -7,7 +7,7 @@
 #include "esphome/components/select/select.h"
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/components/web_server_base/web_server_base.h"
-#include "../lua_engine/lua_engine.h"
+#include "../light_scripting_engine/light_scripting_engine.h"
 #include <cstdint>
 #include <esp_heap_caps.h>
 #include <string>

@@ -69,6 +69,7 @@ void LightChannel::FillLed(ptrdiff_t start, ptrdiff_t stop, LightPixel color) {
   if (!ClampRange(start, stop, s_idx, e_idx)) {
     return;
   }
+
   const Color col(color.r, color.g, color.b, color.w);
   for (size_t i = s_idx; i <= e_idx; ++i) {
     (*out)[i] = col;
@@ -257,7 +258,8 @@ void LightControllerComponent::AddLight(const std::string &name,
   auto traits = output->get_traits();
   const bool has_white = light::has_capability(
       traits.get_supported_color_modes(), light::ColorCapability::WHITE);
-
+  ESP_LOGI("light_ctrl", "AddLight '%s': addr=%p size=%zu has_white=%d",
+         name.c_str(), addressable_output, count, has_white);
   LightChannel ch(name, count, has_white);
   ch.SetState(output);
   this->lights.push_back(std::move(ch));

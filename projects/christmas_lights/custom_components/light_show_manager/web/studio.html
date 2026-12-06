@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESPHome Lua Studio</title>
+<style>
+:root{--bg:#121417;--panel:#1b1f24;--border:#2d333b;--text:#e6edf3;--accent:#2f81f7;--danger:#da3633}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:1.5rem}
+.wrap{max-width:960px;margin:0 auto}
+h2{margin:0 0 1rem;font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;background:var(--panel);padding:.75rem;border:1px solid var(--border);border-radius:8px;margin-bottom:.75rem}
+select,input,button{background:#0d1117;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:.45rem .75rem;font-size:.9rem}
+button{cursor:pointer;font-weight:500}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger{border-color:var(--danger);color:#ff7b72}
+textarea{width:100%;height:340px;box-sizing:border-box;background:#0d1117;color:#c9d1d9;border:1px solid var(--border);border-radius:8px;padding:1rem;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px;line-height:1.45;tab-size:2;resize:vertical}
+.strip-box{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:.75rem;margin-bottom:.75rem}
+.strip-hdr{display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:.5rem;color:#c9d1d9}
+canvas.led-grid{width:100%;display:block;background:#090b0e;border-radius:4px;image-rendering:pixelated}
+pre#logs{background:#0d1117;color:#7ee787;border:1px solid var(--border);border-radius:8px;padding:.75rem;height:160px;overflow-y:auto;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;margin:0;white-space:pre-wrap;word-break:break-word}
+#logs .log-info{color:#7ee787}
+#logs .log-warn{color:#e3b341}
+#logs .log-err{color:#f85149}
+.status{margin:.6rem 0;font-size:.85rem;color:#8b949e;min-height:1.2em}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h2>ESPHome Lua 5.5 Studio</h2>
+  <div id="sd-bar" class="bar hidden">
+    <select id="file-list" onchange="loadSelected()"></select>
+    <button onclick="switchScript()">Activate Selected</button>
+    <button class="danger" onclick="deleteScript()">Delete</button>
+  </div>
+  <div class="bar">
+    <input id="filename" type="text" value="main.lua" placeholder="script_name.lua">
+    <button class="primary" onclick="uploadScript()">Save &amp; Run</button>
+    <span id="mode-badge" style="margin-left:auto;font-size:.8rem;color:#8b949e"></span>
+  </div>
+  <textarea id="editor" spellcheck="false" placeholder="-- Write Lua 5.5 code here..."></textarea>
+  <div id="status" class="status">Ready.</div>
+
+  <div class="bar" style="margin-top:.75rem;justify-content:space-between">
+    <span style="font-size:.85rem;font-weight:600">Live LED Grids</span>
+    <div style="display:flex;gap:.5rem;align-items:center">
+      <label for="vram-hz" style="font-size:.8rem;color:#8b949e">Refresh Rate:</label>
+      <select id="vram-hz" onchange="setVramRate()">
+        <option value="0">Off</option>
+        <option value="1">1 Hz (1s)</option>
+        <option value="2">2 Hz (500ms)</option>
+        <option value="5" selected>5 Hz (200ms)</option>
+        <option value="10">10 Hz (100ms)</option>
+        <option value="20">20 Hz (50ms)</option>
+      </select>
+    </div>
+  </div>
+  <div id="grids-container"></div>
+
+  <div class="bar" style="margin-top:.75rem;justify-content:space-between">
+    <span style="font-size:.85rem;font-weight:600">Live Lua Console</span>
+    <button onclick="clearConsole()">Clear Console</button>
+  </div>
+  <pre id="logs"></pre>
+</div>
+<script>__STUDIO_JS__</script>
+</body>
+</html>
