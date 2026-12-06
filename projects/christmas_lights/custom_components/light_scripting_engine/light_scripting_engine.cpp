@@ -466,12 +466,14 @@ void LightScriptingEngineComponent::register_light_controller_bindings() {
     return 1;
   })>(this->L_, "valid", ctrl);
 
-  // [A2] light_ctrl.stamp_pattern(ch_name, start_pixel, colors_array, repeat)
+// [A2] light_ctrl.stamp_pattern(ch_name, start_pixel, colors_array, repeat, pattern_repeats)
   push_ctrl_method<(+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
     auto *ch = resolve_channel<&light_controller::LightChannel::StampPattern>(L, c);
     const ptrdiff_t start_pixel = static_cast<ptrdiff_t>(luaL_checkinteger(L, 2));
     luaL_checktype(L, 3, LUA_TTABLE);
     const size_t repeat = static_cast<size_t>(std::max<lua_Integer>(1, luaL_optinteger(L, 4, 1)));
+    const size_t pattern_repeats =
+        static_cast<size_t>(std::max<lua_Integer>(1, luaL_optinteger(L, 5, 1)));
 
     if (ch != nullptr) {
       const size_t len = static_cast<size_t>(luaL_len(L, 3));
@@ -486,13 +488,13 @@ void LightScriptingEngineComponent::register_light_controller_bindings() {
           lua_pop(L, 1);
         }
         if (!pattern.empty()) {
-          ch->StampPattern(start_pixel, pattern.data(), pattern.size(), repeat);
+          ch->StampPattern(start_pixel, pattern.data(), pattern.size(), repeat, pattern_repeats);
         }
       }
     }
     return 0;
   })>(this->L_, "stamp_pattern", ctrl);
-  
+
   push_ctrl_method<(+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
     if (c == nullptr) {
       return 0;

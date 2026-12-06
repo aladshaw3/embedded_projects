@@ -70,10 +70,11 @@ class LightChannel {
     void FillWave(LightPixel c1, LightPixel c2, float cycles, float phase,
                   bool triangle = false);
 
-  void StampPattern(ptrdiff_t start_pixel,
-                  const LightPixel *pattern,
-                  size_t pattern_len,
-                  size_t repeat = 1);
+    void StampPattern(ptrdiff_t start_pixel,
+                                const LightPixel *pattern,
+                                size_t pattern_len,
+                                size_t repeat = 1,
+                                size_t pattern_repeats = 1);
 
     void Render();
     void SetState(light::LightState *s);

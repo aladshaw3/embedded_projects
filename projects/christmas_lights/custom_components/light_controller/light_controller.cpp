@@ -355,20 +355,23 @@ void LightChannel::FillWave(LightPixel c1, LightPixel c2, float cycles, float ph
 void LightChannel::StampPattern(ptrdiff_t start_pixel,
                                 const LightPixel *pattern,
                                 size_t pattern_len,
-                                size_t repeat) {
-  if (pattern == nullptr || pattern_len == 0 || repeat == 0) {
+                                size_t repeat,
+                                size_t pattern_repeats) {
+  if (pattern == nullptr || pattern_len == 0) {
     return;
   }
+  const size_t px_per_color = std::max<size_t>(1, repeat);
+  const size_t total_repeats = std::max<size_t>(1, pattern_repeats);
+  const size_t block_len = pattern_len * px_per_color;
 
-  const ptrdiff_t span = static_cast<ptrdiff_t>(pattern_len * repeat);
-  const ptrdiff_t total = static_cast<ptrdiff_t>(this->NumberOfLeds());
-  const ptrdiff_t begin_idx = std::max<ptrdiff_t>(0, start_pixel);
-  const ptrdiff_t end_idx = std::min<ptrdiff_t>(total, start_pixel + span);
-
-  for (ptrdiff_t idx = begin_idx; idx < end_idx; ++idx) {
-    const size_t local = static_cast<size_t>(idx - start_pixel);
-    const size_t color_idx = (local / repeat) % pattern_len;
-    this->SetLed(idx, pattern[color_idx]);
+  for (size_t rep = 0; rep < total_repeats; ++rep) {
+    const ptrdiff_t rep_start = start_pixel + static_cast<ptrdiff_t>(rep * block_len);
+    for (size_t i = 0; i < pattern_len; ++i) {
+      const ptrdiff_t seg_start = rep_start + static_cast<ptrdiff_t>(i * px_per_color);
+      this->FillLed(seg_start,
+                    seg_start + static_cast<ptrdiff_t>(px_per_color) - 1,
+                    pattern[i]);
+    }
   }
 }
 
