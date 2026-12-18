@@ -4,6 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ESPHome Lua Studio</title>
+<link id="hljs-css" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css" onerror="handleAssetError(this, 'css')">
+<script id="hljs-core" src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js" onerror="handleAssetError(this, 'core')"></script>
+<script id="hljs-lua" src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/lua.min.js" onerror="handleAssetError(this, 'lua')"></script>
+<script>
+const ASSET_LOCAL_BASE = '';
+
+function handleAssetError(el, kind) {
+  if (!el || el.dataset.fallbackTried) return;
+  el.dataset.fallbackTried = '1';
+
+  if (ASSET_LOCAL_BASE) {
+    const base = ASSET_LOCAL_BASE.replace(/\/+$/, '');
+    if (kind === 'css') el.href = base + '/github-dark.min.css';
+    if (kind === 'core') el.src = base + '/highlight.min.js';
+    if (kind === 'lua') el.src = base + '/lua.min.js';
+    return;
+  }
+
+  if (el.tagName === 'LINK') el.disabled = true;
+  if (typeof syncHighlight === 'function') syncHighlight();
+}
+</script>
 <style>
 :root{--bg:#121417;--panel:#1b1f24;--border:#2d333b;--text:#e6edf3;--accent:#2f81f7;--danger:#da3633}
 body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:1.5rem}
@@ -14,7 +36,27 @@ select,input,button{background:#0d1117;color:var(--text);border:1px solid var(--
 button{cursor:pointer;font-weight:500}
 button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 button.danger{border-color:var(--danger);color:#ff7b72}
-textarea{width:100%;height:340px;box-sizing:border-box;background:#0d1117;color:#c9d1d9;border:1px solid var(--border);border-radius:8px;padding:1rem;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px;line-height:1.45;tab-size:2;resize:vertical}
+
+.editor-wrap{position:relative;width:100%;height:340px;background:#0d1117;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.editor-wrap:focus-within{border-color:var(--accent)}
+.editor-shared{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;margin:0;padding:1rem;border:0;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px;line-height:1.45;tab-size:2;white-space:pre;overflow:auto;letter-spacing:normal;word-spacing:normal}
+pre.lua-backdrop{color:#c9d1d9;background:transparent;pointer-events:none;z-index:1;scrollbar-width:none}
+pre.lua-backdrop::-webkit-scrollbar{display:none}
+pre.lua-backdrop code,pre.lua-backdrop code.hljs{background:transparent;padding:0;font-family:inherit;font-size:inherit;line-height:inherit;tab-size:inherit}
+textarea#editor{background:transparent;color:transparent;caret-color:#e6edf3;resize:none;z-index:2;outline:none}
+textarea#editor::selection{background:rgba(47,129,247,.35)}
+
+.tok-cmt{color:#8b949e;font-style:italic}
+.tok-str,
+pre.lua-backdrop code.hljs .hljs-string,
+pre.lua-backdrop code.hljs .hljs-string *{color:#7ee787 !important}
+.tok-num{color:#79c0ff}
+.tok-kw{color:#ff7b72}
+.tok-bool{color:#79c0ff}
+.tok-fn{color:#d2a8ff}
+.tok-builtin{color:#ffa657}
+.tok-op{color:#ff7b72}
+
 .strip-box{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:.75rem;margin-bottom:.75rem}
 .strip-hdr{display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:.5rem;color:#c9d1d9}
 canvas.led-grid{width:100%;display:block;background:#090b0e;border-radius:4px;image-rendering:pixelated}
@@ -40,7 +82,10 @@ pre#logs{background:#0d1117;color:#7ee787;border:1px solid var(--border);border-
     <button class="danger" onclick="clearScript()">Clear Script</button>
     <span id="mode-badge" style="margin-left:auto;font-size:.8rem;color:#8b949e"></span>
   </div>
-  <textarea id="editor" spellcheck="false" placeholder="-- Write Lua 5.5 code here..."></textarea>
+  <div class="editor-wrap">
+    <pre id="lua-highlight" class="editor-shared lua-backdrop" aria-hidden="true"><code id="lua-code"></code></pre>
+    <textarea id="editor" class="editor-shared" spellcheck="false" placeholder="-- Write Lua 5.5 code here..."></textarea>
+  </div>
   <div id="status" class="status">Ready.</div>
 
   <div class="bar" style="margin-top:.75rem;justify-content:space-between">
@@ -73,12 +118,138 @@ let vramInFlight = false;
 const stripCanvases = {};
 const setStatus = (msg) => document.getElementById('status').innerText = msg;
 
+const editorEl = document.getElementById('editor');
+const fnameEl = document.getElementById('filename');
+const luaCodeEl = document.getElementById('lua-code');
+const luaBackdropEl = document.getElementById('lua-highlight');
+
+const LUA_KEYWORDS = new Set([
+  'and', 'break', 'do', 'else', 'elseif', 'end', 'for', 'function',
+  'global', 'goto', 'if', 'in', 'local', 'not', 'or', 'repeat',
+  'return', 'then', 'until', 'while'
+]);
+
+const LUA_BOOLEANS = new Set(['true', 'false', 'nil']);
+
+const LUA_BUILTINS = new Set([
+  '_G', '_VERSION', 'assert', 'collectgarbage', 'dofile', 'error',
+  'getmetatable', 'ipairs', 'load', 'loadfile', 'next', 'pairs',
+  'pcall', 'print', 'rawequal', 'rawget', 'rawlen', 'rawset', 'require',
+  'select', 'setmetatable', 'tonumber', 'tostring', 'type', 'warn', 'xpcall',
+  'coroutine', 'debug', 'io', 'math', 'os', 'package', 'string', 'table', 'utf8'
+]);
+
+const LUA_FALLBACK_RE = /--\[(=*)\[[\s\S]*?\]\1\]|--[^\r\n]*|\[(=*)\[[\s\S]*?\]\2\]|"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|\b0[xX][0-9a-fA-F]+(?:\.[0-9a-fA-F]*)?(?:[pP][+-]?[0-9]+)?\b|\b\d+(?:\.\d*)?(?:[eE][+-]?\\d+)?\b|\.\d+(?:[eE][+-]?\\d+)?\b|[A-Za-z_][A-Za-z0-9_]*|\.\.\.|\.\.|==|~=|<=|>=|\/\/|<<|>>|[+\-*/%^#&|~<>=]/g;
+
 function escapeHtml(str) {
   return String(str)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function highlightLuaFallback(code) {
+  let out = '';
+  let lastIndex = 0;
+
+  for (const match of code.matchAll(LUA_FALLBACK_RE)) {
+    const idx = match.index ?? 0;
+    const tok = match[0];
+
+    if (idx > lastIndex) {
+      out += escapeHtml(code.slice(lastIndex, idx));
+    }
+
+    if (tok.startsWith('--')) {
+      out += '<span class="tok-cmt">' + escapeHtml(tok) + '</span>';
+    } else if (tok.startsWith('[') && !tok.startsWith('[[')) {
+      out += '<span class="tok-op">' + escapeHtml(tok) + '</span>';
+    } else if (tok.startsWith('"') || tok.startsWith("'") || tok.startsWith('[[')) {
+      out += '<span class="tok-str">' + escapeHtml(tok) + '</span>';
+    } else if (/^[0-9.]/.test(tok)) {
+      out += '<span class="tok-num">' + escapeHtml(tok) + '</span>';
+    } else if (/^[A-Za-z_]/.test(tok)) {
+      const endPos = idx + tok.length;
+      const isCall = /\s*\(/.test(code.slice(endPos, endPos + 16));
+      if (LUA_KEYWORDS.has(tok)) {
+        out += '<span class="tok-kw">' + escapeHtml(tok) + '</span>';
+      } else if (LUA_BOOLEANS.has(tok)) {
+        out += '<span class="tok-bool">' + escapeHtml(tok) + '</span>';
+      } else if (LUA_BUILTINS.has(tok)) {
+        out += '<span class="tok-builtin">' + escapeHtml(tok) + '</span>';
+      } else if (isCall) {
+        out += '<span class="tok-fn">' + escapeHtml(tok) + '</span>';
+      } else {
+        out += escapeHtml(tok);
+      }
+    } else {
+      out += '<span class="tok-op">' + escapeHtml(tok) + '</span>';
+    }
+
+    lastIndex = idx + tok.length;
+  }
+
+  if (lastIndex < code.length) {
+    out += escapeHtml(code.slice(lastIndex));
+  }
+  return out;
+}
+
+function highlightLua(code) {
+  try {
+    if (window.hljs && typeof hljs.getLanguage === 'function' && hljs.getLanguage('lua')) {
+      return hljs.highlight(code, { language: 'lua', ignoreIllegals: true }).value;
+    }
+  } catch (e) {
+    console.warn('highlight.js failed, using fallback highlighter:', e);
+  }
+  return highlightLuaFallback(code);
+}
+
+function syncScroll() {
+  luaBackdropEl.scrollTop = editorEl.scrollTop;
+  luaBackdropEl.scrollLeft = editorEl.scrollLeft;
+}
+
+function syncHighlight() {
+  let html;
+  try {
+    html = highlightLua(editorEl.value);
+  } catch (e) {
+    console.warn('Highlighter error, falling back to plain text:', e);
+    html = escapeHtml(editorEl.value);
+  }
+  if (editorEl.value.endsWith('\n')) {
+    html += '\n';
+  }
+  luaCodeEl.innerHTML = html;
+  syncScroll();
+}
+
+function insertEditorText(text) {
+  const start = editorEl.selectionStart;
+  const end = editorEl.selectionEnd;
+
+  let inserted = false;
+  if (typeof document.execCommand === 'function') {
+    try {
+      inserted = document.execCommand('insertText', false, text);
+    } catch (_) {
+      inserted = false;
+    }
+  }
+
+  if (!inserted) {
+    if (typeof editorEl.setRangeText === 'function') {
+      editorEl.setRangeText(text, start, end, 'end');
+    } else {
+      editorEl.value = editorEl.value.slice(0, start) + text + editorEl.value.slice(end);
+      editorEl.selectionStart = editorEl.selectionEnd = start + text.length;
+    }
+  }
+
+  syncHighlight();
 }
 
 function getLogLevelClass(line) {
@@ -94,12 +265,12 @@ async function refreshFiles() {
     const data = await res.json();
     sdEnabled = !!data.sd_enabled;
     const sdBar = document.getElementById('sd-bar');
-    const fnameInput = document.getElementById('filename');
     const badge = document.getElementById('mode-badge');
 
     if (sdEnabled) {
       sdBar.classList.remove('hidden');
-      fnameInput.classList.remove('hidden');
+      fnameEl.classList.remove('hidden');
+      fnameEl.disabled = false;
       badge.innerText = 'SD Storage Active';
       const sel = document.getElementById('file-list');
       sel.innerHTML = '';
@@ -111,12 +282,14 @@ async function refreshFiles() {
         sel.appendChild(opt);
       });
       if (data.active) {
-        fnameInput.value = data.active;
+        fnameEl.value = data.active;
         await loadFileContent(data.active);
       }
     } else {
       sdBar.classList.add('hidden');
-      fnameInput.classList.add('hidden');
+      fnameEl.classList.add('hidden');
+      fnameEl.disabled = true;
+      fnameEl.value = '';
       badge.innerText = 'RAM-Only Mode';
     }
   } catch (e) {
@@ -128,7 +301,8 @@ async function refreshFiles() {
 async function loadFileContent(name) {
   const res = await fetch('/lua/read?name=' + encodeURIComponent(name));
   if (res.ok) {
-    document.getElementById('editor').value = await res.text();
+    editorEl.value = await res.text();
+    syncHighlight();
     setStatus('Loaded ' + name);
   }
 }
@@ -136,15 +310,18 @@ async function loadFileContent(name) {
 async function loadSelected() {
   const name = document.getElementById('file-list').value;
   if (!name) return;
-  document.getElementById('filename').value = name;
+  fnameEl.value = name;
   await loadFileContent(name);
 }
 
 async function uploadScript() {
-  const code = document.getElementById('editor').value;
-  let name = document.getElementById('filename').value.trim() || 'main.lua';
-  if (!name.endsWith('.lua')) name += '.lua';
-  const url = sdEnabled ? '/lua/upload?name=' + encodeURIComponent(name) : '/lua/upload';
+  const code = editorEl.value;
+  let url = '/lua/upload';
+  if (sdEnabled) {
+    let name = fnameEl.value.trim() || 'main.lua';
+    if (!name.endsWith('.lua')) name += '.lua';
+    url = '/lua/upload?name=' + encodeURIComponent(name);
+  }
   setStatus('Uploading...');
   const res = await fetch(url, { method: 'POST', body: code });
   setStatus(await res.text());
@@ -353,19 +530,29 @@ function clearConsole() {
   document.getElementById('logs').innerHTML = '';
 }
 
-document.getElementById('editor').addEventListener('keydown', function(e) {
-  if (e.key === 'Tab') {
+editorEl.addEventListener('input', syncHighlight);
+editorEl.addEventListener('scroll', syncScroll);
+editorEl.addEventListener('keydown', function(e) {
+  if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
     e.preventDefault();
-    const s = this.selectionStart, end = this.selectionEnd;
-    this.value = this.value.substring(0, s) + '  ' + this.value.substring(end);
-    this.selectionStart = this.selectionEnd = s + 2;
+    e.stopPropagation();
+    insertEditorText('  ');
   }
 });
 
-refreshFiles();
-setVramRate();
-setInterval(pollLogs, 1000);
-pollLogs();
+window.addEventListener('load', syncHighlight);
+
+window.addEventListener('DOMContentLoaded', () => {
+  try {
+    syncHighlight();
+  } catch (e) {
+    console.warn('Initial syncHighlight failed:', e);
+  }
+  refreshFiles();
+  setVramRate();
+  pollLogs();
+  setInterval(pollLogs, 1000);
+});
 </script>
 </body>
 </html>

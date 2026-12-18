@@ -1,0 +1,278 @@
+esphome:
+  name: esp32-p4-nano
+  on_boot:
+    priority: 600
+    then:
+      - light.turn_on:
+          id: core_leds
+          brightness: 10%
+      - light.turn_on:
+          id: swoop_leds
+          brightness: 10%
+          # effect: "Pride Marquee"
+
+esp32:
+  variant: esp32p4
+  cpu_frequency: 360MHz
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_ESP_TASK_WDT_TIMEOUT_S: "30"
+
+psram:
+  mode: hex
+  speed: 200MHz
+
+logger:
+  hardware_uart: UART0
+  level: DEBUG
+
+external_components:
+  - source:
+      type: local
+      path: custom_components
+
+esp32_hosted:
+  type: sdio
+  variant: ESP32C6
+  reset_pin: GPIO54
+  cmd_pin: GPIO19
+  clk_pin: GPIO18
+  d0_pin: GPIO14
+  d1_pin: GPIO15
+  d2_pin: GPIO16
+  d3_pin: GPIO17
+  use_psram: true
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+# update:
+#   - platform: esp32_hosted
+#     id: c6_fw_update
+#     type: embedded
+#     # Place network_adapter_esp32c6.bin in your config directory (or use url: instead of path:)
+#     path: network_adapter_esp32c6.bin
+#     sha256: "4ac31b47eb3bf7e239e657173dcb317433a2cc7799a4ec518aeda9856d06d614"
+#     on_update_available:
+#       then:
+#         - update.perform: c6_fw_update
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: core_leds
+    name: "core_leds"
+    pin: GPIO20
+    num_leds: 60
+    rmt_symbols: 48
+    use_psram: false
+    channel_colors: RGBW
+    chipset: WS2812
+    max_refresh_rate: 33ms
+    default_transition_length: 0s
+  - platform: esp32_rmt_led_strip
+    id: swoop_leds
+    name: "swoop_leds"
+    pin: GPIO21
+    num_leds: 200
+    rmt_symbols: 48
+    use_psram: false
+    channel_colors: RGB
+    chipset: WS2812
+    max_refresh_rate: 33ms
+    default_transition_length: 0s
+    # effects:
+    #   - addressable_lambda:
+    #       name: "Pride Marquee"
+    #       update_interval: 100ms
+    #       lambda: |-
+    #         static int offset = 0;
+    #         static const Color colors[6] = {
+    #           Color(255, 0, 0),     // Red
+    #           Color(255, 110, 0),   // Orange
+    #           Color(255, 220, 0),   // Yellow
+    #           Color(0, 255, 0),     // Green
+    #           Color(0, 60, 255),    // Blue
+    #           Color(160, 0, 255)    // Violet
+    #         };
+    #
+    #         const int num_flags = 5;
+    #         const int pixels_per_color = 8;
+    #         const int cycle_len = it.size() / num_flags;
+    #
+    #         for (int i = 0; i < it.size(); i++) {
+    #           int pos = (i - offset) % cycle_len;
+    #           if (pos < 0) pos += cycle_len;
+    #
+    #           int color_idx = pos / pixels_per_color;
+    #           if (color_idx < 6) {
+    #             it[i] = colors[color_idx];
+    #           } else {
+    #             it[i] = Color::BLACK;
+    #           }
+    #         }
+    #         offset = (offset + 1) % cycle_len;
+
+text_sensor:
+  - platform: template
+    id: studio_link_sensor
+    name: "Lua Studio"
+    icon: "mdi:code-braces"
+    update_interval: 60s
+    lambda: |-
+      return {"http://" + App.get_name() + ".local/lua"};
+
+web_server_base:
+  id: web_server_base_id
+
+web_server:
+  port: 80
+
+# mqtt:
+#   id: mqtt_client_id
+#   broker: !secret mqtt_broker
+
+light_controller:
+  id: light_ctrl
+  lights:
+    - name: core_leds
+      id: core_leds
+    - name: swoop_leds
+      id: swoop_leds
+
+light_scripting_engine:
+  id: light_engine
+  light_controller: light_ctrl
+  max_instructions: 100000
+  # script: |
+  #   local COLORS = {
+  #     { 91,  206, 250, 0 }, -- Light Blue
+  #     { 245, 169, 184, 0 }, -- Pink
+  #     { 255, 255, 255, 0 }, -- White
+  #     { 245, 169, 184, 0 }, -- Pink
+  #     { 91,  206, 250, 0 }, -- Light Blue
+  #   }
+  #
+  #   local NUM_COLORS = #COLORS
+  #   local NUM_FLAGS = 5
+  #   local PIXELS_PER_COLOR = 8
+  #   local UPDATE_INTERVAL_MS = 100
+  #   local SLOW_DRAW_MS = 40.0
+  #
+  #   local total_leds = 0
+  #   local cycle_len = 0
+  #   local offset = 0
+  #   local last_drawn_offset = -1
+  #   local last_drawn_leds = 0
+  #   local last_offset = 0
+  #   local has_last_offset = false
+  #   local last_update_ms = 0
+  #
+  #   local function fill_wrapped(ch_name, n_leds, start_pos, count, px)
+  #     if n_leds <= 0 or count <= 0 then
+  #       return
+  #     end
+  #
+  #     local len = math.min(count, n_leds)
+  #     local s = math.floor(((start_pos % n_leds) + n_leds) % n_leds)
+  #     local end_no_wrap = s + len - 1
+  #
+  #     if end_no_wrap < n_leds then
+  #       light_ctrl.fill_led(ch_name, s, end_no_wrap, px[1], px[2], px[3], px[4])
+  #     else
+  #       light_ctrl.fill_led(ch_name, s, n_leds - 1, px[1], px[2], px[3], px[4])
+  #       local rem = len - (n_leds - s)
+  #       if rem > 0 then
+  #         light_ctrl.fill_led(ch_name, 0, rem - 1, px[1], px[2], px[3], px[4])
+  #       end
+  #     end
+  #   end
+  #
+  #   function on_loop(now_ms)
+  #     if (now_ms - last_update_ms) < UPDATE_INTERVAL_MS then
+  #       return
+  #     end
+  #     last_update_ms = now_ms
+  #
+  #     if not light_ctrl.valid("main") then
+  #       return
+  #     end
+  #
+  #     local current_leds = light_ctrl.num_leds("main")
+  #     if current_leds <= 0 then
+  #       return
+  #     end
+  #
+  #     if current_leds ~= total_leds or cycle_len <= 0 then
+  #       total_leds = current_leds
+  #       cycle_len = math.floor(total_leds / NUM_FLAGS)
+  #       esphome_log("Cycle Len: " .. tostring(cycle_len))
+  #       if cycle_len <= 0 then
+  #         return
+  #       end
+  #       offset = math.floor(((offset % cycle_len) + cycle_len) % cycle_len)
+  #       has_last_offset = false
+  #     end
+  #
+  #     if offset == last_drawn_offset and total_leds == last_drawn_leds then
+  #       return
+  #     end
+  #
+  #     local expected_offset = has_last_offset and math.floor((last_offset + 1) % cycle_len) or offset
+  #     local jumped = has_last_offset and (offset ~= expected_offset)
+  #
+  #     local t0_us = esp_time_us()
+  #
+  #     light_ctrl.clear_leds("main")
+  #
+  #     for flag = 0, NUM_FLAGS - 1 do
+  #       local base = flag * cycle_len + offset
+  #       for c = 1, NUM_COLORS do
+  #         local seg_start = base + (c - 1) * PIXELS_PER_COLOR
+  #         fill_wrapped("main", total_leds, seg_start, PIXELS_PER_COLOR, COLORS[c])
+  #       end
+  #     end
+  #
+  #     light_ctrl.render("main")
+  #
+  #     local draw_ms = (esp_time_us() - t0_us) / 1000.0
+  #     local slow = draw_ms > SLOW_DRAW_MS
+  #
+  #     if jumped or slow then
+  #       esphome_log(string.format(
+  #         "off=%d (exp=%d) draw=%.1fms%s%s",
+  #         offset,
+  #         expected_offset,
+  #         draw_ms,
+  #         jumped and " [OFFSET_JUMP]" or "",
+  #         slow and " [SLOW_DRAW]" or ""
+  #       ))
+  #     end
+  #
+  #     last_drawn_offset = offset
+  #     last_drawn_leds = total_leds
+  #     last_offset = offset
+  #     has_last_offset = true
+  #     offset = math.floor((offset + 1) % cycle_len)
+  #   end
+
+light_show_manager:
+  id: manager
+  light_scripting_engine_id: light_engine
+  light_controller_id: light_ctrl
+  max_script_size: 104850
+  max_vram_snap_size: 100000
+  web_handler:
+    id: my_web_handler
+    web_server_id: web_server_base_id
+    studio_link_id: studio_link_sensor
+    # script_select_id: active_lua_script  # Uncomment once an entity with id 'active_lua_script' exists
+  # mqtt_handler:
+  #   id: my_mqtt_handler
+  #   mqtt_id: mqtt_client_id
+  #   base_topic: "light_show/feather-ws2815"
+  # sdcard_storage:
+  #   id: my_storage
+  #   mount_path: "/sdcard"
