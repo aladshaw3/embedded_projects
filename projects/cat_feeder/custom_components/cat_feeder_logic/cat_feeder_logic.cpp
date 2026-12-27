@@ -52,7 +52,7 @@ void CatFeederLogic::loop() {
     ESP_LOGI(TAG, "[Initializing] Setup algorithm logic...");
   }
   // Allow time for signals to stabilize
-  if (this->last_update_ >= kStartupTimeMs) {
+  if (this->last_update_ >= kStartupTimeMs && this->start_up_done_ == false) {
     this->start_up_done_ = true;
     this->startup_log_();
   }
