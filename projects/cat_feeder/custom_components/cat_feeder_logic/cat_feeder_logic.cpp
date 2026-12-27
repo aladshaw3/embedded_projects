@@ -156,7 +156,7 @@ void CatFeederLogic::log_data_() {
   ESP_LOGI(TAG, "--------------------------");
   ESP_LOGI(TAG, "Tot Wt (g)  | %.3f ", this->feeder_scale_.GetTotalWeight());
   ESP_LOGI(TAG, "Food Wt (g) | %.3f ", this->feeder_scale_.GetFoodWeight());
-  ESP_LOGI(TAG, "Food % Rem  | %.3f ", this->feeder_scale_.GetFoodPercentage());
+  ESP_LOGI(TAG, "Food Percent| %.3f ", this->feeder_scale_.GetFoodPercentage());
   ESP_LOGI(TAG, "Feeds Rem   | %u ", static_cast<unsigned int>(this->feeder_scale_.GetFoodCyclesRemaining()));
   ESP_LOGI(TAG, "--------------------------");
   ESP_LOGI(TAG, " ");
