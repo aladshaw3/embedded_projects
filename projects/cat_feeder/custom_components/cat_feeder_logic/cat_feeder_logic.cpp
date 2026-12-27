@@ -46,6 +46,8 @@ void CatFeederLogic::loop() {
     // Initial Setup: Motor Tracking
     this->motor_state_tracker_.Initialize(/**volt_per_s_threshold**/ 0.05F,
                                           /**amps_per_s_threshold**/ 0.05F,
+                                          /**watts_threshold**/ 0.20F,
+                                          /**switch_off_count_limit**/ 5U,
                                           /**delta_time**/ this->loop_time_sec_,
                                           /**cutoff_freq_hz**/ 0.5F);
 
@@ -83,7 +85,8 @@ void CatFeederLogic::update_logic_() {
   // Run Feeder Scale algo
   this->feeder_scale_.IngestReadings(this->weight_.first);
   // Run motor monitor
-  this->motor_state_tracker_.IngestReadings(this->voltage_.first, this->current_.first);
+  this->motor_state_tracker_.IngestReadings(this->voltage_.first, this->current_.first, this->power_.first,
+                                            (this->d14_val_.first) ? 1U : 0U);
 
   // --- NeoPixel Output Logic: Placeholder ---
   if (this->status_light_) {
@@ -175,8 +178,13 @@ void CatFeederLogic::log_data_() {
            (this->motor_state_tracker_.GetCurrentState() == UpDownState::kUnknown) ? "Unknown"
            : (this->motor_state_tracker_.GetCurrentState() == UpDownState::kUp)    ? "Up"
                                                                                    : "Down");
+  ESP_LOGI(TAG, "Swth State  | %s ",
+           (this->motor_state_tracker_.GetSwitchState() == UpDownState::kUnknown) ? "Unknown"
+           : (this->motor_state_tracker_.GetSwitchState() == UpDownState::kUp)    ? "Up"
+                                                                                  : "Down");
   ESP_LOGI(TAG, "Avg On Volt | %.4f ", this->motor_state_tracker_.CalculateAvgVolts());
   ESP_LOGI(TAG, "Avg On Amps | %.4f ", this->motor_state_tracker_.CalculateAvgCurrent());
+  ESP_LOGI(TAG, "Avg On Watt | %.4f ", this->motor_state_tracker_.CalculateAvgPower());
   ESP_LOGI(TAG, "--------------------------");
   ESP_LOGI(TAG, " ");
 }
