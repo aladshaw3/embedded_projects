@@ -59,7 +59,9 @@ class CatFeederLogic : public Component {
   void update_logic_();
   void startup_log_();
   void log_data_();
+  void raw_data_out_(bool only_header);
   bool start_up_done_{false};
+  bool data_collection_mode_{false};
 
   // Logic Components
   BatteryMonitor battery_monitor_;
