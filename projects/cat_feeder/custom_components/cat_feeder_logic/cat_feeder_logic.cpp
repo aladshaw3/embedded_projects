@@ -25,7 +25,7 @@ std::pair<bool, bool> GetRawBinarySensorData(binary_sensor::BinarySensor *bi_sen
 
 void CatFeederLogic::loop() {
   uint32_t now = millis();
-  if (this->last_update_ == 0U) {
+  if (this->last_update_ == 0U && this->start_up_done_ == false) {
     // Initial Setup: Battery
     this->battery_monitor_.Initialize(/**div_ratio**/ 0.45F,
                                       /**nominal_threshold**/ 6.0F,
@@ -57,12 +57,15 @@ void CatFeederLogic::loop() {
   if (this->last_update_ >= kStartupTimeMs && this->start_up_done_ == false) {
     this->start_up_done_ = true;
     this->startup_log_();
+    if (this->data_collection_mode_) {
+      this->raw_data_out_(true);
+    }
   }
   if (now - this->last_update_ >= kLoopTimeMs) {
     this->last_update_ = now;
     this->update_logic_();
     this->log_count_++;
-    if (this->log_count_ >= kCyclesPerLog) {
+    if (this->log_count_ >= kCyclesPerLog && this->data_collection_mode_ == false) {
       this->log_data_();
       this->log_count_ = 0;
     }
@@ -100,6 +103,11 @@ void CatFeederLogic::update_logic_() {
     call.set_brightness(0.3f);
     call.set_transition_length(0);
     call.perform();
+  }
+
+  // If streaming raw data for collection
+  if (this->data_collection_mode_) {
+    this->raw_data_out_(false);
   }
 }
 
@@ -187,6 +195,18 @@ void CatFeederLogic::log_data_() {
   ESP_LOGI(TAG, "Avg On Watt | %.4f ", this->motor_state_tracker_.CalculateAvgPower());
   ESP_LOGI(TAG, "--------------------------");
   ESP_LOGI(TAG, " ");
+}
+
+void CatFeederLogic::raw_data_out_(bool only_header) {
+  if (only_header) {
+    ESP_LOGI(
+        TAG,
+        "TimeMs,MotorVolts,MotorAmps,MotorWatts,LimitSwitchState,BatteryADCVolts,LoadCellADCReading,LidarDistMeters");
+  } else {
+    ESP_LOGI(TAG, "%u,%.4f,%.4f,%.4f,%i,%.4f,%.4f,%.4f", static_cast<unsigned int>(this->last_update_),
+             this->voltage_.first, this->current_.first, this->power_.first, (this->d14_val_.first) ? 1 : 0,
+             this->a0_val_.first, this->weight_.first, this->dist_m_.first);
+  }
 }
 
 }  // namespace cat_feeder_logic
