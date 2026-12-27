@@ -165,7 +165,7 @@ void CatFeederLogic::log_data_() {
   ESP_LOGI(TAG, "--------------------------");
   ESP_LOGI(TAG, "Mtr State   | %s ",
            (this->motor_state_tracker_.GetMotorState() == OnOffState::kUnknown) ? "Unknown"
-           : (this->motor_state_tracker_.GetMotorState() == BatteryStatus::kOn) ? "On"
+           : (this->motor_state_tracker_.GetMotorState() == OnOffState::kOn)    ? "On"
                                                                                 : "Off");
   ESP_LOGI(TAG, "Volt State  | %s ",
            (this->motor_state_tracker_.GetVoltageState() == UpDownState::kUnknown) ? "Unknown"
