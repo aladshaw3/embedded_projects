@@ -2,64 +2,94 @@
 
 #include <algorithm>
 
-#include "derivatives.h"  // HW testing
 #include "esphome/core/log.h"
-#include "low_pass_filter.h"
 
 namespace esphome {
 namespace cat_feeder_logic {
 
 static const char *const TAG = "cat_feeder_logic";
 
+bool IsSensorReady(sensor::Sensor *sensor) { return (sensor && sensor->has_state()); }
+
+bool IsBinarySensorReady(binary_sensor::BinarySensor *bi_sensor) { return (bi_sensor && bi_sensor->has_state()); }
+
+std::pair<float, bool> GetRawSensorData(sensor::Sensor *sensor) {
+  bool is_ready = IsSensorReady(sensor);
+  return std::make_pair(is_ready ? sensor->state : 0.0f, is_ready);
+}
+
+std::pair<bool, bool> GetRawBinarySensorData(binary_sensor::BinarySensor *bi_sensor) {
+  bool is_ready = IsBinarySensorReady(bi_sensor);
+  return std::make_pair(is_ready ? bi_sensor->state : false, is_ready);
+}
+
 void CatFeederLogic::loop() {
   uint32_t now = millis();
   if (this->last_update_ == 0U) {
-    this->volt_.SetInitialValues(0.0F, 0.5);
-    this->amps_.SetInitialValues(0.0F, 0.5);
+    // Initial Setup: Battery
+    this->battery_monitor_.Initialize(/**div_ratio**/ 0.45F,
+                                      /**nominal_threshold**/ 6.0F,
+                                      /**warning_threshold**/ 5.0F,
+                                      /**dead_threshold**/ 4.0F,
+                                      /**delta_time**/ this->loop_time_sec_,
+                                      /**cutoff_freq_hz**/ 1.0F);
+    // Initial Setup: Feeder Scale
+    this->feeder_scale_.SetStartupCycles(/**startup_cycles**/ 2U);
+    this->feeder_scale_.SetFilterParams(/**delta_time**/ this->loop_time_sec_,
+                                        /**cutoff_freq_hz**/ 1.0F);
+    this->feeder_scale_.SetCalibrations(/**gain**/ 1.0F,
+                                        /**offset**/ 3100.0F);
+    this->feeder_scale_.SetFeederWeights(/**empty_weight**/ 1000.0F,
+                                         /**full_weight**/ 3000.0F,
+                                         /**weight_per_cycle**/ 100.0F);
+
+    // Initial Setup: Motor Tracking
+    this->motor_state_tracker_.Initialize(/**volt_per_s_threshold**/ 0.05F,
+                                          /**amps_per_s_threshold**/ 0.05F,
+                                          /**delta_time**/ this->loop_time_sec_,
+                                          /**cutoff_freq_hz**/ 0.5F);
+
+    ESP_LOGI(TAG, "[Initializing] Setup algorithm logic...");
   }
   // Allow time for signals to stabilize
-  if (this->last_update_ >= 5000U) {
+  if (this->last_update_ >= kStartupTimeMs) {
     this->start_up_done_ = true;
+    this->startup_log_();
   }
-  if (now - this->last_update_ >= 250) {
+  if (now - this->last_update_ >= kLoopTimeMs) {
     this->last_update_ = now;
     this->update_logic_();
+    this->log_count_++;
+    if (this->log_count_ >= kCyclesPerLog) {
+      this->log_data_();
+      this->log_count_ = 0;
+    }
   }
 }
 
 void CatFeederLogic::update_logic_() {
-  float voltage =
-      (this->bus_voltage_sensor_ && this->bus_voltage_sensor_->has_state()) ? this->bus_voltage_sensor_->state : 0.0f;
-  float current = (this->current_sensor_ && this->current_sensor_->has_state()) ? this->current_sensor_->state : 0.0f;
-  [[maybe_unused]] float power =
-      (this->power_sensor_ && this->power_sensor_->has_state()) ? this->power_sensor_->state : 0.0f;
-  bool d14_val = (this->digital_sensor_ && this->digital_sensor_->has_state()) ? this->digital_sensor_->state : false;
-  [[maybe_unused]] float a0_val =
-      (this->analog_sensor_ && this->analog_sensor_->has_state()) ? this->analog_sensor_->state : 0.0f;
-  [[maybe_unused]] float weight =
-      (this->weight_sensor_ && this->weight_sensor_->has_state()) ? this->weight_sensor_->state : 0.0f;
+  // Data harvesting (for algorithms and logging)
+  this->voltage_ = GetRawSensorData(this->bus_voltage_sensor_);
+  this->current_ = GetRawSensorData(this->current_sensor_);
+  this->power_ = GetRawSensorData(this->power_sensor_);
+  this->d14_val_ = GetRawBinarySensorData(this->digital_sensor_);
+  this->a0_val_ = GetRawSensorData(this->analog_sensor_);
+  this->weight_ = GetRawSensorData(this->weight_sensor_);
+  this->dist_m_ = GetRawSensorData(this->distance_sensor_);
 
-  voltage = this->volt_.Filter(voltage, 0.250F);
-  current = this->amps_.Filter(current, 0.250F);
+  // TODO(aladshaw3): Consider better handling of bad input readings
+  // Run battery monitor
+  this->battery_monitor_.IngestReadings(this->a0_val_.first);
+  // Run Feeder Scale algo
+  this->feeder_scale_.IngestReadings(this->weight_.first);
+  // Run motor monitor
+  this->motor_state_tracker_.IngestReadings(this->voltage_.first, this->current_.first);
 
-  this->volt_buffer_.Push(voltage);
-  this->amps_buffer_.Push(current);
-
-  // --- HW testing: Log derivatives of current and voltage for testing ---
-  float volt_per_ms = 0.0F;
-  float amps_per_ms = 0.0F;
-  if (this->volt_buffer_.Size() >= 3) {
-    volt_per_ms = BDF2Method(this->volt_buffer_[0], this->volt_buffer_[1], this->volt_buffer_[2], 0.250F);
-  }
-  if (this->amps_buffer_.Size() >= 3) {
-    amps_per_ms = BDF2Method(this->amps_buffer_[0], this->amps_buffer_[1], this->amps_buffer_[2], 0.250F);
-  }
-
-  // --- NeoPixel Output Logic ---
+  // --- NeoPixel Output Logic: Placeholder ---
   if (this->status_light_) {
-    float green_brightness = std::min(1.0f, std::max(0.0f, a0_val / 3.3f));
-    float red = d14_val ? 1.0f : 0.0f;
-    float green = d14_val ? 1.0f : green_brightness;
+    float green_brightness = std::min(1.0f, std::max(0.0f, this->a0_val_.first / 3.3f));
+    float red = this->d14_val_.first ? 1.0f : 0.0f;
+    float green = this->d14_val_.first ? 1.0f : green_brightness;
     float blue = 0.0f;
 
     auto call = this->status_light_->turn_on();
@@ -68,34 +98,87 @@ void CatFeederLogic::update_logic_() {
     call.set_transition_length(0);
     call.perform();
   }
+}
 
-  // --- Logging and Display Formatting ---
-  // if (this->weight_sensor_ && this->weight_sensor_->has_state()) {
-  //  ESP_LOGI(TAG, "%.6g", weight);
-  //}
+void CatFeederLogic::startup_log_() {
+  ESP_LOGI(TAG, "[Initalized] Status Report");
+  ESP_LOGI(TAG, "--------------------------");
+  ESP_LOGI(TAG, "Sensor      | Status      ");
+  ESP_LOGI(TAG, "--------------------------");
+  ESP_LOGI(TAG, "Motor Volts | %s ", this->voltage_.second ? "Ok" : "Error");
+  ESP_LOGI(TAG, "Motor Amps  | %s ", this->current_.second ? "Ok" : "Error");
+  ESP_LOGI(TAG, "Motor Watt  | %s ", this->power_.second ? "Ok" : "Error");
+  ESP_LOGI(TAG, "Limit Swth  | %s ", this->d14_val_.second ? "Ok" : "Error");
+  ESP_LOGI(TAG, "Batt Volts  | %s ", this->a0_val_.second ? "Ok" : "Error");
+  ESP_LOGI(TAG, "Weight Sen  | %s ", this->weight_.second ? "Ok" : "Error");
+  ESP_LOGI(TAG, "Lidar Sens  | %s ", this->dist_m_.second ? "Ok" : "Error");
+  ESP_LOGI(TAG, "--------------------------");
+  ESP_LOGI(TAG, " ");
+  ESP_LOGI(TAG, "--------------------------");
+  ESP_LOGI(TAG, "Algo        | IsReady?    ");
+  ESP_LOGI(TAG, "--------------------------");
+  ESP_LOGI(TAG, "Battery Mon | %s ", this->battery_monitor_.IsSetup() ? "Ready" : "Needs Setup");
+  ESP_LOGI(TAG, "Scale Mon   | %s ", this->feeder_scale_.IsScaleReady() ? "Ready" : "Needs Cal");
+  ESP_LOGI(TAG, "Feeder Mon  | %s ", this->feeder_scale_.IsFeederLogicReady() ? "Ready" : "Needs Params");
+  ESP_LOGI(TAG, "Motor Mon   | %s ", this->motor_state_tracker_.IsSetup() ? "Ready" : "Needs Setup");
+  ESP_LOGI(TAG, "Power Mon   | %s ", this->motor_state_tracker_.IsReady() ? "Ready" : "Waiting");
+  ESP_LOGI(TAG, "--------------------------");
+  ESP_LOGI(TAG, " ");
+}
 
-  if (this->distance_sensor_ && this->distance_sensor_->has_state()) {
-    float dist_m = this->distance_sensor_->state;
-    [[maybe_unused]] int dist_mm = static_cast<int>(dist_m * 1000.0f);
-    /**
-    ESP_LOGI(TAG,
-             "Dist: %.3fm (%dmm) | Weight: %.1fg | V: %.3f V | I: %.3f A | dV: %.3f V/ms | dI: %.3f A/ms | P: %.3fW |
-    A0: "
-             "%.3fV | D14: %s",
-             dist_m, dist_mm, weight, voltage, current, volt_per_ms, amps_per_ms, power, a0_val,
-             d14_val ? "HIGH" : "LOW");
-    */
-    ESP_LOGI(TAG, ", %.6f, %.6f, %.6f, %.6f, %i", voltage, current, volt_per_ms, amps_per_ms, d14_val ? 0 : 1);
-  } else {
-    /**
-    ESP_LOGI(TAG,
-             "Dist: [Wait] | Weight: %.1fg | V: %.3f V | I: %.3f A | dV: %.3f V/ms | dI: %.3f A/ms | P: %.3fW | A0:
-    %.3fV "
-             "| D14: %s",
-             weight, voltage, current, volt_per_ms, amps_per_ms, power, a0_val, d14_val ? "HIGH" : "LOW");
-    */
-    ESP_LOGI(TAG, ", %.6f, %.6f, %.6f, %.6f, %i", voltage, current, volt_per_ms, amps_per_ms, d14_val ? 0 : 1);
-  }
+void CatFeederLogic::log_data_() {
+  ESP_LOGI(TAG, "[Running] Telemetry Report");
+  ESP_LOGI(TAG, "--------------------------");
+  ESP_LOGI(TAG, "Sensor      | Raw Readings");
+  ESP_LOGI(TAG, "--------------------------");
+  ESP_LOGI(TAG, "Motor Volts | %.4f ", this->voltage_.first);
+  ESP_LOGI(TAG, "Motor Amps  | %.4f ", this->current_.first);
+  ESP_LOGI(TAG, "Motor Watt  | %.4f ", this->power_.first);
+  ESP_LOGI(TAG, "Limit Swth  | %s ", this->d14_val_.first ? "High" : "Low");
+  ESP_LOGI(TAG, "Batt Volts  | %.4f ", this->a0_val_.first);
+  ESP_LOGI(TAG, "Weight Sen  | %.4f ", this->weight_.first);
+  ESP_LOGI(TAG, "Lidar Sens  | %.4f ", this->dist_m_.first);
+  ESP_LOGI(TAG, "--------------------------");
+  ESP_LOGI(TAG, " ");
+  ESP_LOGI(TAG, "--------------------------");
+  ESP_LOGI(TAG, "  Battery Monitor Report  ");
+  ESP_LOGI(TAG, "--------------------------");
+  ESP_LOGI(TAG, "Status      | %s ",
+           (this->battery_monitor_.GetBatteryStatus() == BatteryStatus::kUnknown) ? "Unknown"
+           : (this->battery_monitor_.GetBatteryStatus() == BatteryStatus::kOk)    ? "Ok"
+                                                                                  : "Alarmed");
+  ESP_LOGI(TAG, "Voltage     | %.3f ", this->battery_monitor_.GetBatteryVoltage());
+  ESP_LOGI(TAG, "Percentage  | %.3f ", this->battery_monitor_.GetBatteryPercentage());
+  ESP_LOGI(TAG, "--------------------------");
+  ESP_LOGI(TAG, " ");
+  ESP_LOGI(TAG, "--------------------------");
+  ESP_LOGI(TAG, "  Feeder Scale Mon Report ");
+  ESP_LOGI(TAG, "--------------------------");
+  ESP_LOGI(TAG, "Tot Wt (g)  | %.3f ", this->feeder_scale_.GetTotalWeight());
+  ESP_LOGI(TAG, "Food Wt (g) | %.3f ", this->feeder_scale_.GetFoodWeight());
+  ESP_LOGI(TAG, "Food % Rem  | %.3f ", this->feeder_scale_.GetFoodPercentage());
+  ESP_LOGI(TAG, "Feeds Rem   | %u ", static_cast<unsigned int>(this->feeder_scale_.GetFoodCyclesRemaining()));
+  ESP_LOGI(TAG, "--------------------------");
+  ESP_LOGI(TAG, " ");
+  ESP_LOGI(TAG, "--------------------------");
+  ESP_LOGI(TAG, "   Motor Monitor Report   ");
+  ESP_LOGI(TAG, "--------------------------");
+  ESP_LOGI(TAG, "Mtr State   | %s ",
+           (this->motor_state_tracker_.GetMotorState() == OnOffState::kUnknown) ? "Unknown"
+           : (this->motor_state_tracker_.GetMotorState() == BatteryStatus::kOn) ? "On"
+                                                                                : "Off");
+  ESP_LOGI(TAG, "Volt State  | %s ",
+           (this->motor_state_tracker_.GetVoltageState() == UpDownState::kUnknown) ? "Unknown"
+           : (this->motor_state_tracker_.GetVoltageState() == UpDownState::kUp)    ? "Up"
+                                                                                   : "Down");
+  ESP_LOGI(TAG, "Curr State  | %s ",
+           (this->motor_state_tracker_.GetCurrentState() == UpDownState::kUnknown) ? "Unknown"
+           : (this->motor_state_tracker_.GetCurrentState() == UpDownState::kUp)    ? "Up"
+                                                                                   : "Down");
+  ESP_LOGI(TAG, "Avg On Volt | %.4f ", this->motor_state_tracker_.CalculateAvgVolts());
+  ESP_LOGI(TAG, "Avg On Amps | %.4f ", this->motor_state_tracker_.CalculateAvgCurrent());
+  ESP_LOGI(TAG, "--------------------------");
+  ESP_LOGI(TAG, " ");
 }
 
 }  // namespace cat_feeder_logic
