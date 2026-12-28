@@ -13,6 +13,7 @@
 #include "battery_monitor.h"
 #include "feeder_scale.h"
 #include "motor_state_tracker.h"
+#include "time_keeper.h"
 
 namespace esphome {
 namespace cat_feeder_logic {
@@ -53,7 +54,8 @@ class CatFeederLogic : public Component {
   ht16k33_alpha::HT16K33AlphaDisplay *display_{nullptr};  ///< For LCD display
   light::LightState *status_light_{nullptr};              ///< For LED status light
 
-  uint32_t last_update_{0};
+  // Control loop + clock info
+  std::chrono::time_point<std::chrono::steady_clock> last_update_;
   float loop_time_sec_{static_cast<float>(kLoopTimeMs) / 1000.0F};
   uint32_t log_count_{0};
   void update_logic_();
@@ -61,12 +63,14 @@ class CatFeederLogic : public Component {
   void log_data_();
   void raw_data_out_(bool only_header);
   bool start_up_done_{false};
+  bool is_initialized_{false};
   bool data_collection_mode_{false};
 
   // Logic Components
   BatteryMonitor battery_monitor_;
   FeederScale feeder_scale_;
   MotorStateTracker motor_state_tracker_;
+  TimeKeeper time_keeper_;
 
   // Raw data
   std::pair<float, bool> voltage_{0.0F, false};
