@@ -6,7 +6,7 @@
 	(paper "A4")
 	(title_block
 		(title "Kitty Feeder")
-		(rev "0.1")
+		(rev "0.2")
 	)
 	(lib_symbols
 		(symbol "Connector:Conn_01x02_Pin"
@@ -1311,6 +1311,454 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Connector_Generic:Conn_02x06_Odd_Even"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 1.27 7.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Conn_02x06_Odd_Even"
+				(at 1.27 -10.16 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Generic connector, double row, 02x06, odd/even pin numbering scheme (row 1 odd numbers, row 2 even numbers), script generated (kicad-library-utils/schlib/autogen/connector/)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Connector*:*_2x??_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Conn_02x06_Odd_Even_1_1"
+				(rectangle
+					(start -1.27 6.35)
+					(end 3.81 -8.89)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(rectangle
+					(start -1.27 5.207)
+					(end 0 4.953)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 2.667)
+					(end 0 2.413)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 0.127)
+					(end 0 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -2.413)
+					(end 0 -2.667)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -4.953)
+					(end 0 -5.207)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -7.493)
+					(end 0 -7.747)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start 3.81 5.207)
+					(end 2.54 4.953)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start 3.81 2.667)
+					(end 2.54 2.413)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start 3.81 0.127)
+					(end 2.54 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start 3.81 -2.413)
+					(end 2.54 -2.667)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start 3.81 -4.953)
+					(end 2.54 -5.207)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start 3.81 -7.493)
+					(end 2.54 -7.747)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at -5.08 5.08 0)
+					(length 3.81)
+					(name "Pin_1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 7.62 5.08 180)
+					(length 3.81)
+					(name "Pin_2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 2.54 0)
+					(length 3.81)
+					(name "Pin_3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 7.62 2.54 180)
+					(length 3.81)
+					(name "Pin_4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "Pin_5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 7.62 0 180)
+					(length 3.81)
+					(name "Pin_6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 3.81)
+					(name "Pin_7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 7.62 -2.54 180)
+					(length 3.81)
+					(name "Pin_8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -5.08 0)
+					(length 3.81)
+					(name "Pin_9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 7.62 -5.08 180)
+					(length 3.81)
+					(name "Pin_10"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -7.62 0)
+					(length 3.81)
+					(name "Pin_11"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "11"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 7.62 -7.62 180)
+					(length 3.81)
+					(name "Pin_12"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "12"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Device:C_Small_US"
 			(pin_numbers
 				(hide yes)
@@ -2212,7 +2660,10 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Regulator_Linear:LD1117V33"
+		(symbol "Regulator_Linear:LM7805_TO220"
+			(pin_names
+				(offset 0.254)
+			)
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -2228,7 +2679,7 @@
 					)
 				)
 			)
-			(property "Value" "LD1117V33"
+			(property "Value" "LM7805_TO220"
 				(at 0 3.175 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -2240,7 +2691,19 @@
 				)
 			)
 			(property "Footprint" "Package_TO_SOT_THT:TO-220-3_Vertical"
-				(at 0 5.08 0)
+				(at 0 5.715 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+						(italic yes)
+					)
+				)
+			)
+			(property "Datasheet" "https://www.onsemi.cn/PowerSolutions/document/MC7800-D.PDF"
+				(at 0 -1.27 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(hide yes)
@@ -2250,18 +2713,7 @@
 					)
 				)
 			)
-			(property "Datasheet" "https://www.st.com/resource/en/datasheet/ld1117.pdf"
-				(at 2.54 -6.35 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "800 mA Fixed Low Drop Positive Voltage Regulator (ldo). Max input 15V. Fixed Output 3.3V. TO-220-3"
+			(property "Description" "Positive 1A 35V Linear Regulator, Fixed Output 5V, TO-220"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -2272,7 +2724,7 @@
 					)
 				)
 			)
-			(property "ki_keywords" "low-dropout-regulator ldo"
+			(property "ki_keywords" "Voltage Regulator 1A Positive"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -2283,7 +2735,7 @@
 					)
 				)
 			)
-			(property "ki_fp_filters" "*TO?220*"
+			(property "ki_fp_filters" "TO?220*"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -2294,10 +2746,10 @@
 					)
 				)
 			)
-			(symbol "LD1117V33_0_1"
+			(symbol "LM7805_TO220_0_1"
 				(rectangle
-					(start -5.08 -5.08)
-					(end 5.08 1.905)
+					(start -5.08 1.905)
+					(end 5.08 -5.08)
 					(stroke
 						(width 0.254)
 						(type default)
@@ -2307,11 +2759,11 @@
 					)
 				)
 			)
-			(symbol "LD1117V33_1_1"
+			(symbol "LM7805_TO220_1_1"
 				(pin power_in line
-					(at 0 -7.62 90)
+					(at -7.62 0 0)
 					(length 2.54)
-					(name "GND"
+					(name "VI"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2326,10 +2778,10 @@
 						)
 					)
 				)
-				(pin power_out line
-					(at 7.62 0 180)
+				(pin power_in line
+					(at 0 -7.62 90)
 					(length 2.54)
-					(name "VO"
+					(name "GND"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2344,10 +2796,10 @@
 						)
 					)
 				)
-				(pin power_in line
-					(at -7.62 0 0)
+				(pin power_out line
+					(at 7.62 0 180)
 					(length 2.54)
-					(name "VI"
+					(name "VO"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -3281,7 +3733,7 @@
 		(at 39.37 33.02)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "0f56235a-9e29-4e68-a818-2e6666f06266")
+		(uuid "2f72cbfb-f6c0-4053-bde2-16e78ec099b4")
 	)
 	(junction
 		(at 71.12 127)
@@ -3300,10 +3752,6 @@
 		(uuid "1a7984c1-8823-4a6a-8f49-e11895bc7865")
 	)
 	(no_connect
-		(at 53.34 73.66)
-		(uuid "29a4c592-134c-4aad-86a3-559ef9571ea1")
-	)
-	(no_connect
 		(at 78.74 55.88)
 		(uuid "5886d4cf-b4ee-4398-9ccc-4d88f6ef518e")
 	)
@@ -3314,10 +3762,6 @@
 	(no_connect
 		(at 173.99 67.31)
 		(uuid "63e38af8-c54d-4dfe-a86a-a8af750aff65")
-	)
-	(no_connect
-		(at 53.34 76.2)
-		(uuid "7f99009b-c0ef-4353-90ad-25764038612c")
 	)
 	(no_connect
 		(at 71.12 38.1)
@@ -3339,17 +3783,9 @@
 		(at 165.1 45.72)
 		(uuid "bb570f83-88ee-4fbd-827c-5a7e7c13afc6")
 	)
-	(no_connect
-		(at 53.34 71.12)
-		(uuid "bc94e18a-931b-4829-9bff-f207f802b323")
-	)
-	(no_connect
-		(at 53.34 63.5)
-		(uuid "dd9b9c10-102e-4b15-8351-506bd663e62a")
-	)
 	(wire
 		(pts
-			(xy 46.99 55.88) (xy 53.34 55.88)
+			(xy 49.53 55.88) (xy 53.34 55.88)
 		)
 		(stroke
 			(width 0)
@@ -3369,7 +3805,7 @@
 	)
 	(wire
 		(pts
-			(xy 116.84 49.53) (xy 119.38 49.53)
+			(xy 116.84 45.72) (xy 119.38 45.72)
 		)
 		(stroke
 			(width 0)
@@ -3459,7 +3895,7 @@
 	)
 	(wire
 		(pts
-			(xy 116.84 95.25) (xy 119.38 95.25)
+			(xy 116.84 92.71) (xy 119.38 92.71)
 		)
 		(stroke
 			(width 0)
@@ -3609,7 +4045,7 @@
 	)
 	(wire
 		(pts
-			(xy 132.08 52.07) (xy 134.62 52.07)
+			(xy 132.08 48.26) (xy 134.62 48.26)
 		)
 		(stroke
 			(width 0)
@@ -3659,6 +4095,16 @@
 	)
 	(wire
 		(pts
+			(xy 116.84 53.34) (xy 119.38 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4b27e7b5-d227-49a0-bf60-63de63c5f8c7")
+	)
+	(wire
+		(pts
 			(xy 78.74 76.2) (xy 82.55 76.2)
 		)
 		(stroke
@@ -3699,7 +4145,7 @@
 	)
 	(wire
 		(pts
-			(xy 132.08 46.99) (xy 134.62 46.99)
+			(xy 132.08 43.18) (xy 134.62 43.18)
 		)
 		(stroke
 			(width 0)
@@ -3859,6 +4305,16 @@
 	)
 	(wire
 		(pts
+			(xy 116.84 50.8) (xy 119.38 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7d465303-9c67-4496-83dc-f952204a37ec")
+	)
+	(wire
+		(pts
 			(xy 130.81 179.07) (xy 134.62 179.07)
 		)
 		(stroke
@@ -3869,7 +4325,7 @@
 	)
 	(wire
 		(pts
-			(xy 116.84 52.07) (xy 119.38 52.07)
+			(xy 116.84 48.26) (xy 119.38 48.26)
 		)
 		(stroke
 			(width 0)
@@ -3889,7 +4345,7 @@
 	)
 	(wire
 		(pts
-			(xy 46.99 50.8) (xy 53.34 50.8)
+			(xy 49.53 50.8) (xy 53.34 50.8)
 		)
 		(stroke
 			(width 0)
@@ -3926,16 +4382,6 @@
 			(type default)
 		)
 		(uuid "8ad3d670-b624-4d49-b4f1-d6733a6e3439")
-	)
-	(wire
-		(pts
-			(xy 53.34 129.54) (xy 53.34 134.62)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "8b7ce0e6-e277-4480-b58b-a8c65e1b0323")
 	)
 	(wire
 		(pts
@@ -3979,7 +4425,7 @@
 	)
 	(wire
 		(pts
-			(xy 116.84 90.17) (xy 119.38 90.17)
+			(xy 116.84 87.63) (xy 119.38 87.63)
 		)
 		(stroke
 			(width 0)
@@ -3999,16 +4445,6 @@
 	)
 	(wire
 		(pts
-			(xy 53.34 116.84) (xy 53.34 121.92)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "92f55226-63c7-465b-b86a-96f656d817c0")
-	)
-	(wire
-		(pts
 			(xy 207.01 30.48) (xy 210.82 30.48)
 		)
 		(stroke
@@ -4019,7 +4455,7 @@
 	)
 	(wire
 		(pts
-			(xy 116.84 44.45) (xy 119.38 44.45)
+			(xy 116.84 40.64) (xy 119.38 40.64)
 		)
 		(stroke
 			(width 0)
@@ -4086,6 +4522,26 @@
 			(type default)
 		)
 		(uuid "9a41d55d-f22b-46c7-b836-91e9ff3b9acf")
+	)
+	(wire
+		(pts
+			(xy 132.08 53.34) (xy 134.62 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9b837b53-7d5c-40fc-a412-c4c2907ac1b5")
+	)
+	(wire
+		(pts
+			(xy 49.53 63.5) (xy 53.34 63.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9b9ab2e5-4d69-4a0d-9d04-0851db29379f")
 	)
 	(wire
 		(pts
@@ -4229,7 +4685,7 @@
 	)
 	(wire
 		(pts
-			(xy 116.84 97.79) (xy 119.38 97.79)
+			(xy 116.84 95.25) (xy 119.38 95.25)
 		)
 		(stroke
 			(width 0)
@@ -4239,7 +4695,7 @@
 	)
 	(wire
 		(pts
-			(xy 116.84 46.99) (xy 119.38 46.99)
+			(xy 116.84 43.18) (xy 119.38 43.18)
 		)
 		(stroke
 			(width 0)
@@ -4249,7 +4705,17 @@
 	)
 	(wire
 		(pts
-			(xy 132.08 97.79) (xy 134.62 97.79)
+			(xy 132.08 50.8) (xy 134.62 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c609dbee-d50e-4f62-a585-ce4201000314")
+	)
+	(wire
+		(pts
+			(xy 132.08 95.25) (xy 134.62 95.25)
 		)
 		(stroke
 			(width 0)
@@ -4259,7 +4725,7 @@
 	)
 	(wire
 		(pts
-			(xy 132.08 49.53) (xy 134.62 49.53)
+			(xy 132.08 45.72) (xy 134.62 45.72)
 		)
 		(stroke
 			(width 0)
@@ -4269,7 +4735,17 @@
 	)
 	(wire
 		(pts
-			(xy 132.08 44.45) (xy 134.62 44.45)
+			(xy 49.53 71.12) (xy 53.34 71.12)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cc58873a-f1ea-4893-9107-acf709a12a9f")
+	)
+	(wire
+		(pts
+			(xy 132.08 40.64) (xy 134.62 40.64)
 		)
 		(stroke
 			(width 0)
@@ -4279,7 +4755,7 @@
 	)
 	(wire
 		(pts
-			(xy 46.99 53.34) (xy 53.34 53.34)
+			(xy 49.53 53.34) (xy 53.34 53.34)
 		)
 		(stroke
 			(width 0)
@@ -4309,13 +4785,23 @@
 	)
 	(wire
 		(pts
-			(xy 27.94 48.26) (xy 53.34 48.26)
+			(xy 31.75 48.26) (xy 53.34 48.26)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "d5cb6074-8881-4c87-b547-b0739dfad846")
+	)
+	(wire
+		(pts
+			(xy 49.53 76.2) (xy 53.34 76.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d973ac06-ea56-41cf-bf89-1dae31a3c793")
 	)
 	(wire
 		(pts
@@ -4379,7 +4865,7 @@
 	)
 	(wire
 		(pts
-			(xy 116.84 92.71) (xy 119.38 92.71)
+			(xy 116.84 90.17) (xy 119.38 90.17)
 		)
 		(stroke
 			(width 0)
@@ -4399,6 +4885,16 @@
 	)
 	(wire
 		(pts
+			(xy 49.53 73.66) (xy 53.34 73.66)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e8e3360b-ff60-4da8-9bda-1b1b5db4e586")
+	)
+	(wire
+		(pts
 			(xy 71.12 127) (xy 78.74 127)
 		)
 		(stroke
@@ -4409,7 +4905,7 @@
 	)
 	(wire
 		(pts
-			(xy 45.72 60.96) (xy 53.34 60.96)
+			(xy 49.53 60.96) (xy 53.34 60.96)
 		)
 		(stroke
 			(width 0)
@@ -4449,7 +4945,7 @@
 	)
 	(wire
 		(pts
-			(xy 132.08 92.71) (xy 134.62 92.71)
+			(xy 132.08 90.17) (xy 134.62 90.17)
 		)
 		(stroke
 			(width 0)
@@ -4479,7 +4975,7 @@
 	)
 	(wire
 		(pts
-			(xy 132.08 90.17) (xy 134.62 90.17)
+			(xy 132.08 87.63) (xy 134.62 87.63)
 		)
 		(stroke
 			(width 0)
@@ -4499,7 +4995,7 @@
 	)
 	(wire
 		(pts
-			(xy 132.08 95.25) (xy 134.62 95.25)
+			(xy 132.08 92.71) (xy 134.62 92.71)
 		)
 		(stroke
 			(width 0)
@@ -4518,7 +5014,7 @@
 		(uuid "ff3b418c-da28-46c8-907a-0ec694378b0f")
 	)
 	(label "FeederVIN"
-		(at 116.84 52.07 180)
+		(at 116.84 48.26 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4558,7 +5054,7 @@
 		(uuid "04b8b4e2-13e5-46ee-9194-9aac35568d0a")
 	)
 	(label "Motor+"
-		(at 134.62 46.99 0)
+		(at 134.62 43.18 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4578,7 +5074,7 @@
 		(uuid "05886192-4bae-4207-8252-3e266b411579")
 	)
 	(label "FeederLimitSwitch-"
-		(at 27.94 48.26 0)
+		(at 31.75 48.26 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4618,7 +5114,7 @@
 		(uuid "11437013-5447-4763-9161-f23270453044")
 	)
 	(label "FeederLimitSwitch-"
-		(at 116.84 49.53 180)
+		(at 116.84 45.72 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4628,7 +5124,7 @@
 		(uuid "13f3a9ee-a512-4248-82db-178b20967a04")
 	)
 	(label "LED_R"
-		(at 134.62 92.71 0)
+		(at 134.62 90.17 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4717,15 +5213,15 @@
 		)
 		(uuid "2788a164-f4b6-4cc1-b435-6d490dcaa6d0")
 	)
-	(label "FeederBattery+"
-		(at 134.62 21.59 0)
+	(label "MOSI"
+		(at 49.53 73.66 180)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left bottom)
+			(justify right bottom)
 		)
-		(uuid "28d4ed77-c3e2-47b8-afa8-ba5f518e2808")
+		(uuid "2a66d028-203e-4d4b-a037-4d704ac7679e")
 	)
 	(label "GND"
 		(at 134.62 114.3 0)
@@ -4746,16 +5242,6 @@
 			(justify right bottom)
 		)
 		(uuid "2bdf4993-1503-47ba-b26e-994082b30aa0")
-	)
-	(label "FeederBattery+"
-		(at 134.62 44.45 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "2e4284df-a183-4b29-b28d-74610e46d5d3")
 	)
 	(label "E+"
 		(at 135.89 72.39 0)
@@ -4788,7 +5274,7 @@
 		(uuid "3c8687a9-dd35-46c3-8f4c-5d33c3eaf36c")
 	)
 	(label "GND"
-		(at 134.62 52.07 0)
+		(at 134.62 48.26 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4838,7 +5324,7 @@
 		(uuid "42de7843-a3a4-4895-b868-03e1cf58207b")
 	)
 	(label "LED_ILLUM_CONTROL"
-		(at 46.99 53.34 180)
+		(at 49.53 53.34 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4877,16 +5363,6 @@
 		)
 		(uuid "4b5815bb-b191-4fa6-9a66-02f3d31c0dd7")
 	)
-	(label "GND"
-		(at 53.34 116.84 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "5121ed90-f0ad-45a7-9463-55c8a236a4cc")
-	)
 	(label "TX"
 		(at 134.62 160.02 0)
 		(effects
@@ -4916,6 +5392,16 @@
 			(justify left bottom)
 		)
 		(uuid "55b8097f-bf58-4ec2-a0e8-969726aad6a3")
+	)
+	(label "MOSI"
+		(at 116.84 50.8 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "58e5f105-e20b-4403-91d8-7c336b9aa7fa")
 	)
 	(label "LED_B_CONTROL"
 		(at 229.87 128.27 180)
@@ -4997,8 +5483,18 @@
 		)
 		(uuid "62c2a302-75da-4aa5-91af-cfa4c9d876ab")
 	)
+	(label "MISO"
+		(at 49.53 76.2 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "6659a5c2-44ab-4bcd-8100-e8d0be6d0a94")
+	)
 	(label "LED_B"
-		(at 134.62 97.79 0)
+		(at 134.62 95.25 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5037,6 +5533,16 @@
 		)
 		(uuid "746059d9-d50a-41d1-bd29-99fd9525b57b")
 	)
+	(label "MISO"
+		(at 116.84 53.34 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "76517e1e-7193-4bb8-90c7-0d3b36347294")
+	)
 	(label "A-"
 		(at 135.89 69.85 0)
 		(effects
@@ -5056,6 +5562,16 @@
 			(justify right bottom)
 		)
 		(uuid "7a7f7164-2088-42a2-93a0-665dcdfe0f27")
+	)
+	(label "SCK"
+		(at 49.53 71.12 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "7ab49eb6-363b-45ea-a800-246b804485c2")
 	)
 	(label "GND"
 		(at 71.12 140.97 0)
@@ -5128,7 +5644,7 @@
 		(uuid "88f2b7a1-8017-436c-a890-d3f4dac2aa83")
 	)
 	(label "DIO1"
-		(at 46.99 50.8 180)
+		(at 49.53 50.8 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5138,7 +5654,7 @@
 		(uuid "8b8e5863-1a41-4265-bfa4-8b2e8af3a044")
 	)
 	(label "LED_G"
-		(at 134.62 95.25 0)
+		(at 134.62 92.71 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5167,18 +5683,8 @@
 		)
 		(uuid "963aee80-9722-4634-be4a-f3216fc09c96")
 	)
-	(label "FeederBattery+"
-		(at 53.34 134.62 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "9a5781a2-080f-4c5f-b81e-6677724987c5")
-	)
 	(label "FeederLimitSwitch+"
-		(at 134.62 49.53 0)
+		(at 134.62 45.72 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5218,7 +5724,7 @@
 		(uuid "a2668782-e230-43cf-9b6d-631bea369b48")
 	)
 	(label "3.3v"
-		(at 116.84 92.71 180)
+		(at 116.84 90.17 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5258,7 +5764,7 @@
 		(uuid "ab9dd602-be94-42a9-9aac-645837151adb")
 	)
 	(label "LED_R_CONTROL"
-		(at 46.99 55.88 180)
+		(at 49.53 55.88 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5277,6 +5783,16 @@
 		)
 		(uuid "b2063048-a4a8-4431-96a3-6bc90fcd3b36")
 	)
+	(label "SPI_SELECT"
+		(at 134.62 53.34 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "b5b9d07c-61b5-4042-8679-063d146e15a4")
+	)
 	(label "GND"
 		(at 134.62 179.07 0)
 		(effects
@@ -5288,7 +5804,7 @@
 		(uuid "b935be11-47bb-4c8a-a507-09df558a3881")
 	)
 	(label "3.3v"
-		(at 116.84 97.79 180)
+		(at 116.84 95.25 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5308,17 +5824,17 @@
 		(uuid "bbd8c71f-52bf-43e4-810f-4d0186ad1924")
 	)
 	(label "DRDY"
-		(at 45.72 60.96 0)
+		(at 49.53 60.96 180)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left bottom)
+			(justify right bottom)
 		)
 		(uuid "bca3e1ec-9052-485b-abaf-f43ddd28292e")
 	)
 	(label "FeederBattery-"
-		(at 116.84 44.45 180)
+		(at 116.84 40.64 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5348,7 +5864,7 @@
 		(uuid "c24bff87-2a77-4c70-8bd8-4a11c2cfd828")
 	)
 	(label "3.3v"
-		(at 116.84 90.17 180)
+		(at 116.84 87.63 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5368,7 +5884,7 @@
 		(uuid "cb214e1c-aca6-438f-95b4-2e74722e4797")
 	)
 	(label "3.3v"
-		(at 116.84 95.25 180)
+		(at 116.84 92.71 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5378,7 +5894,7 @@
 		(uuid "cc48cfc8-68c4-42f2-8ed2-c551428a59ff")
 	)
 	(label "LED_ILLUM"
-		(at 134.62 90.17 0)
+		(at 134.62 87.63 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5406,6 +5922,16 @@
 			(justify left bottom)
 		)
 		(uuid "d144414e-e043-4594-ac3a-16b8b202e7f3")
+	)
+	(label "GND"
+		(at 134.62 21.59 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "d30725bb-264f-4b49-a4bd-f04c503527b7")
 	)
 	(label "A+"
 		(at 135.89 67.31 0)
@@ -5498,7 +6024,7 @@
 		(uuid "e69544d0-61be-4ef8-9c84-b019699aeade")
 	)
 	(label "Motor-"
-		(at 116.84 46.99 180)
+		(at 116.84 43.18 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5526,6 +6052,36 @@
 			(justify left bottom)
 		)
 		(uuid "ef8c16bc-73c7-4a18-9622-13555557f152")
+	)
+	(label "SCK"
+		(at 134.62 50.8 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "f3325732-3e2d-4d1c-944b-726d6d756dc0")
+	)
+	(label "SPI_SELECT"
+		(at 49.53 63.5 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "f363614e-044c-475e-8b42-1953e1273aed")
+	)
+	(label "GND"
+		(at 134.62 40.64 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "f3636afd-5e89-470e-984b-c4ff24f25a78")
 	)
 	(label "SDA"
 		(at 45.72 88.9 0)
@@ -5847,187 +6403,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Regulator_Linear:LD1117V33")
-		(at 39.37 25.4 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "1e01205d-7193-4297-a102-22eeca4c98e0")
-		(property "Reference" "VoltageRegulator1"
-			(at 39.37 19.05 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "LD1117V33"
-			(at 39.37 21.59 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Package_TO_SOT_THT:TO-220-3_Vertical"
-			(at 39.37 20.32 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "https://www.st.com/resource/en/datasheet/ld1117.pdf"
-			(at 41.91 31.75 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "800 mA Fixed Low Drop Positive Voltage Regulator (ldo). Max input 15V. Fixed Output 3.3V. TO-220-3"
-			(at 39.37 25.4 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "5d818a02-5ac0-46a5-b621-ca5d964cf49e")
-		)
-		(pin "1"
-			(uuid "4dfdd8f1-ca93-4f3a-bdc0-09ae2fba6cb0")
-		)
-		(pin "3"
-			(uuid "ca4f7366-bb54-4223-9e62-1663a64e1b12")
-		)
-		(instances
-			(project "kitty_feeder"
-				(path "/b2c76033-234e-467f-a64d-fd33cb416b84"
-					(reference "VoltageRegulator1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Connector_Generic:Conn_02x04_Odd_Even")
-		(at 124.46 46.99 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "3190d438-a407-49da-8250-71f5c6061c37")
-		(property "Reference" "FeederMicro1"
-			(at 125.73 38.1 0)
-			(show_name no)
-			(do_not_autoplace yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "Conn_02x04_Odd_Even"
-			(at 125.73 40.64 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_2x04_P2.54mm_Vertical"
-			(at 124.46 46.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 124.46 46.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Generic connector, double row, 02x04, odd/even pin numbering scheme (row 1 odd numbers, row 2 even numbers), script generated (kicad-library-utils/schlib/autogen/connector/)"
-			(at 124.46 46.99 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "5"
-			(uuid "dfd649b7-5afa-47b5-bf07-02e6091d049c")
-		)
-		(pin "6"
-			(uuid "63a82bcd-1c81-44c3-9181-2f451ac280a3")
-		)
-		(pin "2"
-			(uuid "26ec26d4-de4e-422c-bd8f-113e2c4b9e3b")
-		)
-		(pin "4"
-			(uuid "96eb88cb-5a9d-44cf-aa22-e523faea1e7c")
-		)
-		(pin "3"
-			(uuid "bfb8290d-9673-4e72-8e05-48a6325830ad")
-		)
-		(pin "1"
-			(uuid "0a2349f1-ddfd-40c9-bf4a-794beddf59d6")
-		)
-		(pin "7"
-			(uuid "e324b2e7-f474-404b-8bb2-f0c0ced21541")
-		)
-		(pin "8"
-			(uuid "f6ddd05d-8788-4e69-9af6-485886c0b4b6")
-		)
-		(instances
-			(project "kitty_feeder"
-				(path "/b2c76033-234e-467f-a64d-fd33cb416b84"
-					(reference "FeederMicro1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Device:R")
 		(at 71.12 121.92 180)
 		(unit 1)
@@ -6050,7 +6425,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "10kΩ"
+		(property "Value" "33kΩ"
 			(at 73.66 123.1899 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6061,7 +6436,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical"
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 			(at 72.898 121.92 90)
 			(hide yes)
 			(show_name no)
@@ -6199,7 +6574,7 @@
 	)
 	(symbol
 		(lib_id "Connector_Generic:Conn_02x04_Odd_Even")
-		(at 124.46 92.71 0)
+		(at 124.46 90.17 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -6210,7 +6585,7 @@
 		(fields_autoplaced yes)
 		(uuid "4760f931-4393-4224-8571-dcdb4345c137")
 		(property "Reference" "LEDs1"
-			(at 125.73 83.82 0)
+			(at 125.73 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6220,7 +6595,7 @@
 			)
 		)
 		(property "Value" "Conn_02x04_Odd_Even"
-			(at 125.73 86.36 0)
+			(at 125.73 83.82 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -6229,8 +6604,8 @@
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_2x04_P2.54mm_Vertical"
-			(at 124.46 92.71 0)
+		(property "Footprint" "Connector_IDC:IDC-Header_2x04_P2.54mm_Vertical"
+			(at 124.46 90.17 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6241,7 +6616,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 124.46 92.71 0)
+			(at 124.46 90.17 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6252,7 +6627,7 @@
 			)
 		)
 		(property "Description" "Generic connector, double row, 02x04, odd/even pin numbering scheme (row 1 odd numbers, row 2 even numbers), script generated (kicad-library-utils/schlib/autogen/connector/)"
-			(at 124.46 92.71 0)
+			(at 124.46 90.17 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6329,7 +6704,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical"
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 			(at 241.808 118.11 90)
 			(hide yes)
 			(show_name no)
@@ -6378,6 +6753,90 @@
 		)
 	)
 	(symbol
+		(lib_id "Regulator_Linear:LM7805_TO220")
+		(at 39.37 25.4 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "53835759-5fa2-489c-8d5a-24d5c8c2185c")
+		(property "Reference" "VoltageRegulator1"
+			(at 39.37 19.05 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "LM7803_TO220"
+			(at 39.37 21.59 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Package_TO_SOT_THT:TO-220-3_Vertical"
+			(at 39.37 19.685 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(italic yes)
+				)
+			)
+		)
+		(property "Datasheet" "https://www.onsemi.cn/PowerSolutions/document/MC7800-D.PDF"
+			(at 39.37 26.67 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Positive 1A 35V Linear Regulator, Fixed Output 5V, TO-220"
+			(at 39.37 25.4 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "3"
+			(uuid "d16d6b1d-a30d-4be4-8b84-16a5b3b38c6e")
+		)
+		(pin "2"
+			(uuid "2474fcc7-16e0-4113-b6c4-ef69b4021db9")
+		)
+		(pin "1"
+			(uuid "6013b4ca-2c5c-4ccc-85b1-b34d344a5b2d")
+		)
+		(instances
+			(project "kitty_feeder"
+				(path "/b2c76033-234e-467f-a64d-fd33cb416b84"
+					(reference "VoltageRegulator1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Connector_Generic:Conn_02x04_Odd_Even")
 		(at 124.46 24.13 0)
 		(unit 1)
@@ -6409,7 +6868,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_2x04_P2.54mm_Vertical"
+		(property "Footprint" "Connector_IDC:IDC-Header_2x04_P2.54mm_Vertical"
 			(at 124.46 24.13 0)
 			(hide yes)
 			(show_name no)
@@ -6846,7 +7305,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical"
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 			(at 241.808 60.96 90)
 			(hide yes)
 			(show_name no)
@@ -6988,7 +7447,7 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
@@ -7014,7 +7473,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+		(property "Footprint" "TerminalBlock_4Ucon:TerminalBlock_4Ucon_1x02_P3.50mm_Horizontal"
 			(at 125.73 111.76 0)
 			(hide yes)
 			(show_name no)
@@ -7064,88 +7523,6 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 53.34 125.73 180)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "b4fe2849-04d7-421b-8f38-b9a03fbdf939")
-		(property "Reference" "R7"
-			(at 55.88 124.4599 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Value" "R"
-			(at 55.88 126.9999 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical"
-			(at 55.118 125.73 90)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 53.34 125.73 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor"
-			(at 53.34 125.73 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "628322eb-b002-4ab8-a14f-2a5bf133169d")
-		)
-		(pin "1"
-			(uuid "69708cbd-4635-4499-a62e-7942e5554968")
-		)
-		(instances
-			(project "kitty_feeder"
-				(path "/b2c76033-234e-467f-a64d-fd33cb416b84"
-					(reference "R7")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
 		(at 71.12 133.35 0)
 		(unit 1)
 		(body_style 1)
@@ -7167,7 +7544,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10kΩ"
+		(property "Value" "27kΩ"
 			(at 73.66 134.6199 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7178,7 +7555,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical"
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 			(at 69.342 133.35 90)
 			(hide yes)
 			(show_name no)
@@ -7328,6 +7705,116 @@
 			(project "kitty_feeder"
 				(path "/b2c76033-234e-467f-a64d-fd33cb416b84"
 					(reference "INA228")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_02x06_Odd_Even")
+		(at 124.46 45.72 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "c017e34c-6f7d-42a9-8553-922602344546")
+		(property "Reference" "FeederMicro1"
+			(at 125.73 34.29 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "Conn_02x06_Odd_Even"
+			(at 125.73 36.83 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Connector_IDC:IDC-Header_2x06_P2.54mm_Vertical"
+			(at 124.46 45.72 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 124.46 45.72 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, double row, 02x06, odd/even pin numbering scheme (row 1 odd numbers, row 2 even numbers), script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 124.46 45.72 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "92183f37-5d53-4808-92c6-024dffff4d07")
+		)
+		(pin "2"
+			(uuid "81b00cf7-8c0b-4306-bb05-e715e51739de")
+		)
+		(pin "7"
+			(uuid "e0916be2-8216-42a7-8ba6-5179b5f4da4b")
+		)
+		(pin "9"
+			(uuid "ae5485ef-924f-4493-9052-6c2c49b62d65")
+		)
+		(pin "8"
+			(uuid "51b23151-48d4-4157-814d-dbb9ea8b0b4e")
+		)
+		(pin "3"
+			(uuid "8b2d2470-8273-46dc-920d-463e4eb8cee1")
+		)
+		(pin "5"
+			(uuid "7211bc19-13ed-48c7-8482-c76387d4f76b")
+		)
+		(pin "11"
+			(uuid "eed941f0-c6ec-426e-835a-b5e192a18c99")
+		)
+		(pin "4"
+			(uuid "d17a205f-76d5-4a6b-87a4-e68e9d2bab57")
+		)
+		(pin "10"
+			(uuid "a80024fe-85ef-48f9-8724-e4072b520d2e")
+		)
+		(pin "6"
+			(uuid "ec858d5e-6600-4588-a5e3-deb5ed1054eb")
+		)
+		(pin "12"
+			(uuid "126f76ed-afd1-452e-b457-679a0b698931")
+		)
+		(instances
+			(project "kitty_feeder"
+				(path "/b2c76033-234e-467f-a64d-fd33cb416b84"
+					(reference "FeederMicro1")
 					(unit 1)
 				)
 			)
@@ -7565,7 +8052,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_2x04_P2.54mm_Vertical"
+		(property "Footprint" "Connector_IDC:IDC-Header_2x04_P2.54mm_Vertical"
 			(at 124.46 69.85 0)
 			(hide yes)
 			(show_name no)
@@ -7665,7 +8152,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical"
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 			(at 241.808 90.17 90)
 			(hide yes)
 			(show_name no)
@@ -7747,7 +8234,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical"
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 			(at 241.808 31.75 90)
 			(hide yes)
 			(show_name no)
