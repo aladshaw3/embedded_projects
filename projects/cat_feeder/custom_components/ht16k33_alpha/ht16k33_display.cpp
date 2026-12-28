@@ -30,7 +30,7 @@ void HT16K33AlphaDisplay::setup() {
 }
 
 void HT16K33AlphaDisplay::loop() {
-  uint32_t now = millis();
+  uint32_t now = millis();  // NOTE: be wary of using this millis() function
   int numc = this->displays_.size() * 8;
   int len = this->buffer_.size();
   if (!this->scroll_ || (len <= numc)) return;

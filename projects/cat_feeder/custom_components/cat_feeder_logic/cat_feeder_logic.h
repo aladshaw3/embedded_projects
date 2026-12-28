@@ -53,6 +53,7 @@ class CatFeederLogic : public Component {
   ht16k33_alpha::HT16K33AlphaDisplay *display_{nullptr};  ///< For LCD display
   light::LightState *status_light_{nullptr};              ///< For LED status light
 
+  // Control loop + clock info
   uint32_t last_update_{0};
   float loop_time_sec_{static_cast<float>(kLoopTimeMs) / 1000.0F};
   uint32_t log_count_{0};
