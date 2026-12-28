@@ -24,8 +24,9 @@ std::pair<bool, bool> GetRawBinarySensorData(binary_sensor::BinarySensor *bi_sen
 }
 
 void CatFeederLogic::loop() {
-  uint32_t now = millis();
-  if (this->last_update_ == 0U && this->start_up_done_ == false) {
+  if (this->is_initialized_ == false) {
+    ESP_LOGI(TAG, "[Initializing] Setup algorithm logic...");
+    this->time_keeper_.Initalize();
     // Initial Setup: Battery
     this->battery_monitor_.Initialize(/**div_ratio**/ 0.45F,
                                       /**nominal_threshold**/ 6.0F,
@@ -50,19 +51,20 @@ void CatFeederLogic::loop() {
                                           /**switch_off_count_limit**/ 5U,
                                           /**delta_time**/ this->loop_time_sec_,
                                           /**cutoff_freq_hz**/ 0.5F);
-
-    ESP_LOGI(TAG, "[Initializing] Setup algorithm logic...");
+    this->is_initialized_ = true;
+    this->last_update_ = std::chrono::steady_clock::now();
   }
   // Allow time for signals to stabilize
-  if (this->last_update_ >= kStartupTimeMs && this->start_up_done_ == false) {
+  if (this->start_up_done_ == false && this->time_keeper_.TimeSinceBootMs() >= static_cast<int64_t>(kStartupTimeMs)) {
     this->start_up_done_ = true;
     this->startup_log_();
     if (this->data_collection_mode_) {
       this->raw_data_out_(true);
     }
   }
-  if (now - this->last_update_ >= kLoopTimeMs) {
-    this->last_update_ = now;
+  if (this->start_up_done_ == true &&
+      TimeKeeper::DeltaTimeMs(this->last_update_) >= static_cast<int64_t>(kLoopTimeMs)) {
+    this->last_update_ = std::chrono::steady_clock::now();
     this->update_logic_();
     this->log_count_++;
     if (this->log_count_ >= kCyclesPerLog && this->data_collection_mode_ == false) {
@@ -203,9 +205,10 @@ void CatFeederLogic::raw_data_out_(bool only_header) {
         TAG,
         "TimeMs,MotorVolts,MotorAmps,MotorWatts,LimitSwitchState,BatteryADCVolts,LoadCellADCReading,LidarDistMeters");
   } else {
-    ESP_LOGI(TAG, "%u,%.4f,%.4f,%.4f,%i,%.4f,%.4f,%.4f", static_cast<unsigned int>(this->last_update_),
-             this->voltage_.first, this->current_.first, this->power_.first, (this->d14_val_.first) ? 1 : 0,
-             this->a0_val_.first, this->weight_.first, this->dist_m_.first);
+    ESP_LOGI(TAG, "%u,%.4f,%.4f,%.4f,%i,%.4f,%.4f,%.4f",
+             static_cast<unsigned int>(this->time_keeper_.TimeSinceBootMs()), this->voltage_.first,
+             this->current_.first, this->power_.first, (this->d14_val_.first) ? 1 : 0, this->a0_val_.first,
+             this->weight_.first, this->dist_m_.first);
   }
 }
 
