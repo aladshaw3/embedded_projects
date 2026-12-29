@@ -51,6 +51,9 @@ void CatFeederLogic::loop() {
                                           /**switch_off_count_limit**/ 5U,
                                           /**delta_time**/ this->loop_time_sec_,
                                           /**cutoff_freq_hz**/ 0.5F);
+
+    // Initial Setup: Feeder Light state
+    this->feeder_light_.Initalize(/**max_on_cycles**/ FeederLight::kDefaultMaxCycles);
     this->is_initialized_ = true;
     this->last_update_ = std::chrono::steady_clock::now();
   }
@@ -92,6 +95,10 @@ void CatFeederLogic::update_logic_() {
   // Run motor monitor
   this->motor_state_tracker_.IngestReadings(this->voltage_.first, this->current_.first, this->power_.first,
                                             (this->d14_val_.first) ? 1U : 0U);
+  // Run feeder light state logic
+  // TODO(aladshaw3): Connect this output to the PWM for the feeder lights
+  [[maybe_unused]] OnOffState feeder_light_state =
+      this->feeder_light_.DetermineLightState(this->motor_state_tracker_.GetMotorState());
 
   // --- NeoPixel Output Logic: Placeholder ---
   if (this->status_light_) {
