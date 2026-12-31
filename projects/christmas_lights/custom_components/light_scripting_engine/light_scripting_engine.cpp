@@ -128,22 +128,11 @@ LightScriptingEngineComponent::LightScriptingEngineComponent() {
   } else {
     std::memset(this->log_buffer_, 0, kMaxLogLines * kMaxLogLineLen);
   }
-
-  this->lua_arena_ = static_cast<uint8_t *>(heap_caps_malloc(kLuaArenaSize, caps));
-  if (this->lua_arena_ == nullptr) {
-    ESP_LOGE(TAG, "Failed to allocate lua_arena_ (%u bytes) in PSRAM (free=%zu, largest=%zu)",
-             static_cast<unsigned>(kLuaArenaSize), heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
-             heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM));
-  }
 }
 
 LightScriptingEngineComponent::~LightScriptingEngineComponent() {
   this->StopVM();
 
-  if (this->lua_arena_ != nullptr) {
-    heap_caps_free(this->lua_arena_);
-    this->lua_arena_ = nullptr;
-  }
   if (this->log_buffer_ != nullptr) {
     heap_caps_free(this->log_buffer_);
     this->log_buffer_ = nullptr;
@@ -158,37 +147,39 @@ LightScriptingEngineComponent::~LightScriptingEngineComponent() {
   }
 }
 
-void *LightScriptingEngineComponent::arena_alloc(size_t size) {
-  if (this->lua_arena_ == nullptr || size == 0) {
-    return nullptr;
-  }
-  size_t aligned = (size + 7U) & ~7U;
-  if (this->arena_offset_ + aligned > kLuaArenaSize) {
-    ESP_LOGE(TAG, "Lua PSRAM arena exhausted: req=%zu used=%zu cap=%u",
-             aligned, this->arena_offset_, static_cast<unsigned>(kLuaArenaSize));
-    return nullptr;
-  }
-  void *ptr = this->lua_arena_ + this->arena_offset_;
-  this->arena_offset_ += aligned;
-  return ptr;
-}
-
-void LightScriptingEngineComponent::arena_reset() { this->arena_offset_ = 0; }
-
 void *LightScriptingEngineComponent::psram_lua_alloc(void *ud, void *ptr, size_t osize, size_t nsize) {
   auto *self = static_cast<LightScriptingEngineComponent *>(ud);
-  if (nsize == 0 || self == nullptr) {
+  if (self == nullptr) {
     return nullptr;
   }
 
-  void *next = self->arena_alloc(nsize);
+  const size_t prev_size = (ptr != nullptr) ? osize : 0;
+
+  if (nsize == 0) {
+    if (ptr != nullptr) {
+      heap_caps_free(ptr);
+      if (self->lua_alloc_bytes_ >= prev_size) {
+        self->lua_alloc_bytes_ -= prev_size;
+      } else {
+        self->lua_alloc_bytes_ = 0;
+      }
+    }
+    return nullptr;
+  }
+
+  if (nsize > prev_size && (self->lua_alloc_bytes_ - prev_size + nsize) > kLuaArenaSize) {
+    ESP_LOGE(TAG, "Lua PSRAM budget exceeded: req=%zu current=%zu cap=%u",
+             nsize, self->lua_alloc_bytes_, static_cast<unsigned>(kLuaArenaSize));
+    return nullptr;
+  }
+
+  constexpr uint32_t caps = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
+  void *next = heap_caps_realloc(ptr, nsize, caps);
   if (next == nullptr) {
     return nullptr;
   }
 
-  if (ptr != nullptr && osize > 0) {
-    std::memcpy(next, ptr, std::min(osize, nsize));
-  }
+  self->lua_alloc_bytes_ = self->lua_alloc_bytes_ - prev_size + nsize;
   return next;
 }
 
@@ -466,7 +457,7 @@ void LightScriptingEngineComponent::register_light_controller_bindings() {
     return 1;
   })>(this->L_, "valid", ctrl);
 
-// [A2] light_ctrl.stamp_pattern(ch_name, start_pixel, colors_array, repeat, pattern_repeats)
+  // [A2] light_ctrl.stamp_pattern(ch_name, start_pixel, colors_array, repeat, pattern_repeats)
   push_ctrl_method<(+[](lua_State *L, light_controller::LightControllerComponent *c) -> int {
     auto *ch = resolve_channel<&light_controller::LightChannel::StampPattern>(L, c);
     const ptrdiff_t start_pixel = static_cast<ptrdiff_t>(luaL_checkinteger(L, 2));
@@ -534,7 +525,7 @@ void LightScriptingEngineComponent::StopVM() {
     lua_close(this->L_);
     this->L_ = nullptr;
   }
-  this->arena_reset();
+  this->lua_alloc_bytes_ = 0;
   this->active_script_len_ = 0;
   if (this->ActiveScript != nullptr) {
     this->ActiveScript[0] = '\0';
@@ -591,14 +582,8 @@ void LightScriptingEngineComponent::QueueScript(char *psram_ptr, size_t len) {
 
 void LightScriptingEngineComponent::ExecuteCode(const char *code, size_t len) {
   this->StopVM();
-  ESP_LOGI(TAG, "ExecuteCode start code=%p len=%zu arena_used=%zu/%u",
-           code, len, this->arena_offset_, static_cast<unsigned>(kLuaArenaSize));
-
-  if (this->lua_arena_ == nullptr) {
-    ESP_LOGE(TAG, "Lua PSRAM arena is not allocated");
-    this->append_log("ERR", "Lua PSRAM arena is not allocated");
-    return;
-  }
+  ESP_LOGI(TAG, "ExecuteCode start code=%p len=%zu lua_alloc=%zu/%u",
+           code, len, this->lua_alloc_bytes_, static_cast<unsigned>(kLuaArenaSize));
 
   this->L_ = lua_newstate(psram_lua_alloc, this, luaL_makeseed(nullptr));
   if (this->L_ == nullptr) {
@@ -657,8 +642,8 @@ void LightScriptingEngineComponent::ExecuteCode(const char *code, size_t len) {
   }
   lua_pop(this->L_, 1);
 
-  ESP_LOGI(TAG, "ExecuteCode chunk succeeded; has_on_loop=%d arena_used=%zu/%u",
-           this->has_on_loop_ ? 1 : 0, this->arena_offset_, static_cast<unsigned>(kLuaArenaSize));
+  ESP_LOGI(TAG, "ExecuteCode chunk succeeded; has_on_loop=%d lua_alloc=%zu/%u",
+           this->has_on_loop_ ? 1 : 0, this->lua_alloc_bytes_, static_cast<unsigned>(kLuaArenaSize));
   this->append_log("INFO", this->has_on_loop_ ? "Script loaded (on_loop active)" : "Script loaded (no on_loop)");
 }
 

@@ -20,11 +20,10 @@ class LightControllerComponent;
 
 namespace light_scripting_engine {
 
-//constexpr size_t kMaxScriptSize = 1024 * 512;
 constexpr size_t kMaxScriptSize = 1024 * 100;
 constexpr size_t kMaxLogLines = 50;
 constexpr size_t kMaxLogLineLen = 256;
-constexpr size_t kLuaArenaSize = 1024 * 1000;  // 1 MB pre-allocated PSRAM arena for Lua VM
+constexpr size_t kLuaArenaSize = 1024 * 1000;  // Max PSRAM budget (bytes) for Lua VM allocations
 
 class LightScriptingEngineComponent : public Component {
  public:
@@ -65,16 +64,13 @@ class LightScriptingEngineComponent : public Component {
   void register_bindings();
   void register_light_controller_bindings();
   void call_on_loop();
-  void *arena_alloc(size_t size);
-  void arena_reset();
 
   // Allocated in constructor, freed in destructor
   char *log_buffer_{nullptr};
-  uint8_t *lua_arena_{nullptr};
 
   size_t active_script_len_{0};
   size_t pending_script_len_{0};
-  size_t arena_offset_{0};
+  size_t lua_alloc_bytes_{0};
   size_t log_head_{0};
   size_t log_count_{0};
   uint32_t log_seq_{0};
