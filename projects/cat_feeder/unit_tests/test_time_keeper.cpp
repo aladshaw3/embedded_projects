@@ -16,7 +16,7 @@ using namespace esphome::cat_feeder_logic;
 TEST(TestTimeKeeper, SystemClock) {
   // System clock tests
   TimeKeeper test_time;
-  test_time.Initalize();
+  test_time.Initialize();
   [[maybe_unused]] std::chrono::time_point<std::chrono::system_clock> now = TimeKeeper::RtcNow();
   std::this_thread::sleep_for(std::chrono::milliseconds(100));
   // EXPECT_GE(std::chrono::duration_cast<std::chrono::milliseconds>(TimeKeeper::RtcNow() - now).count(), 100);
@@ -28,7 +28,7 @@ TEST(TestTimeKeeper, SteadyClock) {
   // Steady clock tests
   // Emulate use in "loop" by tracking and incrementing a "fake" steady clock
   TimeKeeper test_time;
-  test_time.Initalize();
+  test_time.Initialize();
 
   // Tracking last cycle time
   std::chrono::time_point<std::chrono::steady_clock> last_cycle = std::chrono::steady_clock::now();

@@ -14,7 +14,7 @@ FeederLight::FeederLight() {
   this->on_cycles_ = kDefaultMaxCycles;
 }
 
-void FeederLight::Initalize(uint32_t max_on_cycles) {
+void FeederLight::Initialize(uint32_t max_on_cycles) {
   if (max_on_cycles <= 1U) {
     max_on_cycles = 1U;
   }

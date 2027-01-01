@@ -20,7 +20,7 @@ class FeederLight {
   FeederLight();
 
   /// Initialization function
-  void Initalize(uint32_t max_on_cycles);
+  void Initialize(uint32_t max_on_cycles);
 
   /// Return desired Light state
   /**

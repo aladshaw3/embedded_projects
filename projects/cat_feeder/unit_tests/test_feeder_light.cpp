@@ -17,7 +17,7 @@ TEST(TestFeederLight, OnOffCycling) {
   FeederLight test_light;
   OnOffState motor_state = OnOffState::kUnknown;  // Motor generally starts up in unknown state
   OnOffState light_state;
-  test_light.Initalize(10);  // 10 cycles before off
+  test_light.Initialize(10);  // 10 cycles before off
 
   for (unsigned int i = 0; i < 5; i++) {
     light_state = test_light.DetermineLightState(motor_state);

@@ -11,6 +11,7 @@
 
 // Logic Components
 #include "battery_monitor.h"
+#include "feed_stats.h"
 #include "feeder_light.h"
 #include "feeder_scale.h"
 #include "motor_state_tracker.h"
@@ -73,6 +74,7 @@ class CatFeederLogic : public Component {
   MotorStateTracker motor_state_tracker_;
   TimeKeeper time_keeper_;
   FeederLight feeder_light_;
+  FeedStats stats_;
 
   // Raw data
   std::pair<float, bool> voltage_{0.0F, false};
