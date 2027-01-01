@@ -17,7 +17,7 @@ class TimeKeeper {
   TimeKeeper();
 
   /// Initialize function (logs the start up time point)
-  void Initalize();
+  void Initialize();
 
   /// Return time point for current system time
   static std::chrono::time_point<std::chrono::system_clock> RtcNow();

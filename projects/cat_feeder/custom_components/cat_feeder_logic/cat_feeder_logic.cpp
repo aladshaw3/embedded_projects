@@ -26,7 +26,7 @@ std::pair<bool, bool> GetRawBinarySensorData(binary_sensor::BinarySensor *bi_sen
 void CatFeederLogic::loop() {
   if (this->is_initialized_ == false) {
     ESP_LOGI(TAG, "[Initializing] Setup algorithm logic...");
-    this->time_keeper_.Initalize();
+    this->time_keeper_.Initialize();
     // Initial Setup: Battery
     this->battery_monitor_.Initialize(/**div_ratio**/ 0.45F,
                                       /**nominal_threshold**/ 6.0F,
@@ -53,9 +53,9 @@ void CatFeederLogic::loop() {
                                           /**cutoff_freq_hz**/ 0.5F);
 
     // Initial Setup: Feeder Light state
-    this->feeder_light_.Initalize(/**max_on_cycles**/ FeederLight::kDefaultMaxCycles);
+    this->feeder_light_.Initialize(/**max_on_cycles**/ FeederLight::kDefaultMaxCycles);
     // Initial Setup: Feeding Stats Tracker
-    this->stats_.Initalize();
+    this->stats_.Initialize();
     this->is_initialized_ = true;
     this->last_update_ = std::chrono::steady_clock::now();
   }

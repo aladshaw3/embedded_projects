@@ -9,7 +9,7 @@ namespace cat_feeder_logic {
 
 TimeKeeper::TimeKeeper() { this->start_up_time_ = std::chrono::time_point<std::chrono::steady_clock>{}; }
 
-void TimeKeeper::Initalize() { this->start_up_time_ = std::chrono::steady_clock::now(); }
+void TimeKeeper::Initialize() { this->start_up_time_ = std::chrono::steady_clock::now(); }
 
 std::chrono::time_point<std::chrono::system_clock> TimeKeeper::RtcNow() { return std::chrono::system_clock::now(); }
 
