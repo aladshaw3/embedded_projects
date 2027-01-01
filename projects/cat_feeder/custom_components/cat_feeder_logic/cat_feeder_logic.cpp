@@ -54,6 +54,8 @@ void CatFeederLogic::loop() {
 
     // Initial Setup: Feeder Light state
     this->feeder_light_.Initalize(/**max_on_cycles**/ FeederLight::kDefaultMaxCycles);
+    // Initial Setup: Feeding Stats Tracker
+    this->stats_.Initalize();
     this->is_initialized_ = true;
     this->last_update_ = std::chrono::steady_clock::now();
   }
@@ -93,8 +95,13 @@ void CatFeederLogic::update_logic_() {
   // Run Feeder Scale algo
   this->feeder_scale_.IngestReadings(this->weight_.first);
   // Run motor monitor
+  uint8_t switch_state = (this->d14_val_.first) ? 1U : 0U;
   this->motor_state_tracker_.IngestReadings(this->voltage_.first, this->current_.first, this->power_.first,
-                                            (this->d14_val_.first) ? 1U : 0U);
+                                            switch_state);
+  // Run the stats aggregator
+  this->stats_.IngestReadings(this->motor_state_tracker_.GetMotorState(),
+                              this->motor_state_tracker_.CalculateAvgPower(), switch_state,
+                              this->feeder_scale_.GetFoodWeight(), this->dist_m_.first);
   // Run feeder light state logic
   // TODO(aladshaw3): Connect this output to the PWM for the feeder lights
   [[maybe_unused]] OnOffState feeder_light_state =
