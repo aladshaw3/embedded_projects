@@ -23,7 +23,7 @@ class CircularBuffer {
   }
 
   /// Size
-  int32_t Size() { return this->capacity_; }
+  int32_t Size() const { return this->capacity_; }
 
   /// Push
   void Push(DataType obs) {
