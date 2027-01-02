@@ -665,7 +665,7 @@
         "uuid": "d02c22a9-a251-47c6-8577-13b1ce81d6fd"
       }
     ],
-    "used_designators": "CAP1-2,J1-2,U1-3,VoltageRegulator1",
+    "used_designators": "CAP1-2,J1-4,U1-3,VoltageRegulator1",
     "variants": []
   },
   "sheets": [

@@ -5,6 +5,146 @@
 	(uuid "d02c22a9-a251-47c6-8577-13b1ce81d6fd")
 	(paper "A4")
 	(lib_symbols
+		(symbol "Connector:Conn_01x01_Pin"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Conn_01x01_Pin"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Generic connector, single row, 01x01, script generated"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_locked" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Connector*:*_1x??_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Conn_01x01_Pin_1_1"
+				(rectangle
+					(start 0.8636 0.127)
+					(end 0 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 0) (xy 0.8636 0)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at 5.08 0 180)
+					(length 3.81)
+					(name "Pin_1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Connector:Conn_01x02_Pin"
 			(pin_names
 				(offset 1.016)
@@ -1779,6 +1919,14 @@
 		(color 0 0 0 0)
 		(uuid "ebaf88b1-0dd4-484e-bffa-c8f3f755da40")
 	)
+	(no_connect
+		(at 91.44 88.9)
+		(uuid "940def6f-8779-4dbb-aa34-cc2b5bca5c8b")
+	)
+	(no_connect
+		(at 83.82 88.9)
+		(uuid "caee8dca-d190-495a-a93a-cabc637ca027")
+	)
 	(wire
 		(pts
 			(xy 127 68.58) (xy 133.35 68.58)
@@ -1881,6 +2029,16 @@
 	)
 	(wire
 		(pts
+			(xy 81.28 88.9) (xy 81.28 93.98)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "745fbd70-b7f7-416a-ab1b-c84324125868")
+	)
+	(wire
+		(pts
 			(xy 95.25 66.04) (xy 101.6 66.04)
 		)
 		(stroke
@@ -1888,6 +2046,36 @@
 			(type default)
 		)
 		(uuid "78767ecb-56f5-4eab-a941-ff5fa3af2d17")
+	)
+	(wire
+		(pts
+			(xy 59.69 110.49) (xy 63.5 110.49)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7887ae49-a25d-4672-ac27-13bf1c47f856")
+	)
+	(wire
+		(pts
+			(xy 88.9 88.9) (xy 88.9 93.98)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7c02f36c-1e05-4756-8e1f-22eeaa157886")
+	)
+	(wire
+		(pts
+			(xy 59.69 118.11) (xy 63.5 118.11)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "82564af4-342a-4ba1-ba67-1920330f045e")
 	)
 	(wire
 		(pts
@@ -1948,16 +2136,6 @@
 			(type default)
 		)
 		(uuid "9577bea4-455f-465f-955b-000c1a6bcf19")
-	)
-	(wire
-		(pts
-			(xy 91.44 88.9) (xy 91.44 93.98)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "98b846da-022d-461f-8e5b-9a90a4be7b9f")
 	)
 	(wire
 		(pts
@@ -2150,7 +2328,7 @@
 		(uuid "2ff445dd-97ba-448c-949c-1c8d53cd5536")
 	)
 	(label "5v"
-		(at 91.44 93.98 0)
+		(at 88.9 93.98 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -2189,6 +2367,16 @@
 		)
 		(uuid "61227b07-a410-4a7f-8b63-c258310fc3d7")
 	)
+	(label "3V3"
+		(at 81.28 93.98 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "621f08ea-b014-4ad9-b37a-c7482352b075")
+	)
 	(label "5v"
 		(at 66.04 29.21 0)
 		(effects
@@ -2198,6 +2386,26 @@
 			(justify left bottom)
 		)
 		(uuid "7f118c72-547c-4a08-a466-dd759788bd1d")
+	)
+	(label "3V3"
+		(at 63.5 110.49 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "a51ab619-c46d-4ae6-a06f-d1dd5b9ff701")
+	)
+	(label "GND"
+		(at 63.5 118.11 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "b533851b-f742-4fb5-8f5e-66bd2c0ea1db")
 	)
 	(label "5v"
 		(at 97.79 55.88 180)
@@ -2228,6 +2436,83 @@
 			(justify left bottom)
 		)
 		(uuid "ede3c177-7adc-4bc8-a8ca-038f375a4243")
+	)
+	(symbol
+		(lib_id "Connector:Conn_01x01_Pin")
+		(at 54.61 118.11 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "16bda74f-5159-4a70-9616-6f75acb57314")
+		(property "Reference" "J4"
+			(at 55.245 113.03 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "Conn_01x01_Pin"
+			(at 55.245 115.57 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x01_P2.54mm_Vertical"
+			(at 54.61 118.11 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 54.61 118.11 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x01, script generated"
+			(at 54.61 118.11 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "c3301c05-150f-45fd-a74d-7edac1a7e6f7")
+		)
+		(instances
+			(project "light_controller_pcb"
+				(path "/d02c22a9-a251-47c6-8577-13b1ce81d6fd"
+					(reference "J4")
+					(unit 1)
+				)
+			)
+		)
 	)
 	(symbol
 		(lib_id "light_controller:ESP32-P4-WIFI6-SHORT")
@@ -2593,6 +2878,83 @@
 			(project "light_controller_pcb"
 				(path "/d02c22a9-a251-47c6-8577-13b1ce81d6fd"
 					(reference "VoltageRegulator1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector:Conn_01x01_Pin")
+		(at 54.61 110.49 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "dded53c9-3a00-4d59-ba6f-f3d69924d78a")
+		(property "Reference" "J3"
+			(at 55.245 105.41 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "Conn_01x01_Pin"
+			(at 55.245 107.95 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x01_P2.54mm_Vertical"
+			(at 54.61 110.49 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 54.61 110.49 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x01, script generated"
+			(at 54.61 110.49 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "1ef73131-be33-49a1-bd45-15bdbbe20f01")
+		)
+		(instances
+			(project "light_controller_pcb"
+				(path "/d02c22a9-a251-47c6-8577-13b1ce81d6fd"
+					(reference "J3")
 					(unit 1)
 				)
 			)
